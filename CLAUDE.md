@@ -22,7 +22,12 @@
 
 ### 다른 점
 - 정답 라벨: 11주차 v2 정답(꽃 833개 제거 + 조각 1,145개 병합) 대신 **원본 StrawDI_Db1 + 꽃 정리본 `dataset/StrawDI_Db1_noflower`** 를 쓴다.
-  - 꽃 후보 3,616개(`labels/flower_candidates.csv`)를 자동 추출 → 사람 검수(`tools/flower_reviewer.py`)에서 f(꽃)로 판정한 것만 배경으로 바꾼다. u(애매)·s(딸기)는 유지
+  - 꽃 후보 3,616개(`labels/flower_candidates.csv`) **전체를 검수 없이 자동 제외**(배경 0)했다. 꽃/덜 익은 딸기 구분 안 함.
+    안전장치: 빨강~주황 비율 0.3 이상은 유지 (해당 0개). 만드는 법: `tools/make_clean_labels.py`, 결과: `results/week12/flower_clean/summary.md`
+  - 덜 익은 딸기 일부가 함께 빠졌으므로 이 정리본은 **완숙 딸기 절단점(pose) 학습 전용**이다. 분할·숙도 평가 정답으로 쓰지 않는다
   - 조각난 딸기 병합은 하지 않았으므로 11주차 수치(Mask mAP50 0.981 등)와 직접 비교하지 않는다
+  - `tools/flower_reviewer.py`(사람 검수 도구)는 쓰지 않는다
+- 절단점 라벨링·pose 학습 사진: `labels/pose_train_images.csv` (학습셋 534장, 완숙 후보(빨강~주황 ≥ 0.6) 551개, 시드 0 고정,
+  `tools/select_pose_images.py`) + `dataset/StrawDI_Db1_noflower` 라벨. 목록을 임의로 바꾸지 않는다
 - 아직 없는 것 (나중에 추가 예정): 모듈 A 학습 가중치, 모듈 B 코드, 숙도 정답 1,073개.
   필요하면 새로 만들거나 추가될 때까지 기다린다 — 11주차 결과가 있다고 가정하지 않는다
