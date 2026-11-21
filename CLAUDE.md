@@ -27,7 +27,10 @@
   - 덜 익은 딸기 일부가 함께 빠졌으므로 이 정리본은 **완숙 딸기 절단점(pose) 학습 전용**이다. 분할·숙도 평가 정답으로 쓰지 않는다
   - 조각난 딸기 병합은 하지 않았으므로 11주차 수치(Mask mAP50 0.981 등)와 직접 비교하지 않는다
   - `tools/flower_reviewer.py`(사람 검수 도구)는 쓰지 않는다
-- 절단점 라벨링·pose 학습 사진: `labels/pose_train_images.csv` (학습셋 534장, 완숙 후보(빨강~주황 ≥ 0.6) 551개, 시드 0 고정,
-  `tools/select_pose_images.py`) + `dataset/StrawDI_Db1_noflower` 라벨. 목록을 임의로 바꾸지 않는다
+- 절단점 라벨링·pose 학습 사진: `labels/pose_train_images.csv` (완숙 후보가 1개 이상 있는 학습셋 사진 358장,
+  완숙 후보(빨강~주황 ≥ 0.6) 551개, 시드 0 고정, `tools/select_pose_images.py`) + `dataset/StrawDI_Db1_noflower` 라벨. 목록을 임의로 바꾸지 않는다
+- 절단점 라벨링 도구: 대상 `labels/k0_targets.csv`(`tools/make_k0_targets.py`), 라벨러 `tools/k0_labeler.py` → `labels/k0_labels.csv`,
+  YOLO pose 변환 `tools/k0_to_yolo_pose.py` → `dataset/k0_pose`, `data/k0_pose.yaml`, 집계 `tools/k0_summary.py`.
+  점: K0 = 절단점(과경), K1 = 꽃받침 중심(선택). visibility 2 보임 / 1 애매 / 0 안 보임(좌표 0,0)
 - 아직 없는 것 (나중에 추가 예정): 모듈 A 학습 가중치, 모듈 B 코드, 숙도 정답 1,073개.
   필요하면 새로 만들거나 추가될 때까지 기다린다 — 11주차 결과가 있다고 가정하지 않는다

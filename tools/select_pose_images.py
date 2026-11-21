@@ -3,8 +3,8 @@
   python tools/select_pose_images.py            # 시드 0, 완숙 후보 약 550개
 
 - 완숙 후보 = labels/instance_features.csv 에서 red_ratio >= 0.6 인 인스턴스 (train만)
-- 학습셋 사진 2,800장을 시드 고정 무작위 순서로 섞고, 앞에서부터 하나씩 추가해
-  누적 완숙 후보 수가 목표(550)에 처음 도달하면 멈춘다. 완숙 후보가 0개인 사진도 순서대로 포함한다.
+- 완숙 후보가 1개 이상 있는 학습셋 사진만 시드 고정 무작위 순서로 섞고, 앞에서부터 하나씩 추가해
+  누적 완숙 후보 수가 목표(550)에 처음 도달하면 멈춘다.
 - 완숙 후보는 꽃 후보(red_ratio <= 0.3)와 겹치지 않으므로 StrawDI_Db1_noflower 라벨에도 그대로 남아 있다.
 - 이후 절단점 라벨링과 pose 학습은 이 목록 + dataset/StrawDI_Db1_noflower 라벨을 쓴다.
 """
@@ -33,7 +33,7 @@ def main():
         if float(r["red_ratio"]) >= a.ripe_red:
             n_ripe[r["image"]] = n_ripe.get(r["image"], 0) + 1
 
-    images = sorted(n_inst, key=lambda n: int(Path(n).stem))   # 섞기 전 순서를 고정해야 재현 가능
+    images = sorted(n_ripe, key=lambda n: int(Path(n).stem))   # 완숙 후보 있는 사진만, 섞기 전 순서 고정
     random.Random(a.seed).shuffle(images)
     out, cum = [], 0
     for k, n in enumerate(images, 1):
@@ -47,10 +47,8 @@ def main():
         w = csv.DictWriter(fp, fieldnames=list(out[0].keys()))
         w.writeheader()
         w.writerows(out)
-    n0 = sum(1 for r in out if r["n_ripe_candidates"] == 0)
-    print(f"seed={a.seed}, ripe red>={a.ripe_red}: 사진 {len(out)}장, 완숙 후보 {cum}개 "
-          f"(완숙 후보 0개인 사진 {n0}장) -> {a.out}")
-    print(f"참고: 학습셋 전체 완숙 후보 {sum(n_ripe.values())}개 / 사진 {len(n_inst)}장")
+    print(f"seed={a.seed}, ripe red>={a.ripe_red}: 사진 {len(out)}장, 완숙 후보 {cum}개 -> {a.out}")
+    print(f"참고: 학습셋 완숙 후보 {sum(n_ripe.values())}개 / 완숙 후보 있는 사진 {len(n_ripe)}장 / 전체 {len(n_inst)}장")
 
 
 if __name__ == "__main__":
