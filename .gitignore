@@ -1,6 +1,6 @@
 /.venv/
 /dataset/
-docs/*.pptx
-docs/*.pdf
+# docs/*.pptx
+# docs/*.pdf
 tools/__pycache__/
 __pycache__/
