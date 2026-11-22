@@ -1,0 +1,12 @@
+# tools/k0_to_yolo_pose.py 로 생성. K0 = 절단점(과경), K1 = 꽃받침 중심
+# path 는 절대경로 (Ultralytics는 상대 path를 자기 datasets 폴더 기준으로 풀기 때문). 다른 PC에선 스크립트를 다시 실행
+path: C:/Users/kol53/Documents/2026-ERICA-ComputerVision-project/dataset/k0_pose
+train: images/train
+val: images/val
+test: images/test
+
+kpt_shape: [2, 3]
+flip_idx: [0, 1]
+
+names:
+  0: strawberry
