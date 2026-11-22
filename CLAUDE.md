@@ -6,6 +6,7 @@
 - 원본 데이터 `dataset/StrawDI_Db1`은 절대 수정·삭제하지 않는다 (읽기만).
 
 ## 참고 자료
+
 - `docs/week11_summary.md` — 11주차 발표·보고서 핵심 (모듈 A·B 결과, 숙도 판정 기준표, 절단점 기준, 평가 원칙, 12주차 계획).
   기준이 헷갈리면 이 파일을 먼저 본다. 원본: `docs/week11_slides.pptx`, `docs/week11_report.pdf` (git 제외)
 - `labels/flower_thresholds.md` — 꽃 후보 추출 기준값과 근거
@@ -13,6 +14,7 @@
 ## 11주차와 지금 환경의 차이
 
 ### 그대로 따를 것
+
 - 절단점(K0): 꽃받침 바로 위 과경에 찍는다. 과경이 안 보이면 '안 보임'으로 따로 표시하고 억지로 찍지 않는다
 - 숙도 기준표: 익은 색(빨강+주황) 비율 30% 미만 미숙 / 30~80% 부분숙 / 80% 이상 완숙.
   사람 판정 시 익은 색 = 빨강·주황·분홍(옅은 분홍 포함), 꽃받침 아래 흰 띠가 과실 높이 1/5 이하면 완숙
@@ -21,6 +23,7 @@
 - 발표·보고서 형식은 11주차를 따른다 (`docs/week11_summary.md`의 "결과 정리 방식")
 
 ### 다른 점
+
 - 정답 라벨: 11주차 v2 정답(꽃 833개 제거 + 조각 1,145개 병합) 대신 **원본 StrawDI_Db1 + 꽃 정리본 `dataset/StrawDI_Db1_noflower`** 를 쓴다.
   - 꽃 후보 3,616개(`labels/flower_candidates.csv`) **전체를 검수 없이 자동 제외**(배경 0)했다. 꽃/덜 익은 딸기 구분 안 함.
     안전장치: 빨강~주황 비율 0.3 이상은 유지 (해당 0개). 만드는 법: `tools/make_clean_labels.py`, 결과: `results/week12/flower_clean/summary.md`
@@ -34,7 +37,15 @@
   점: K0 = 절단점(과경), K1 = 꽃받침 중심(선택). visibility 2 보임 / 1 애매 / 0 안 보임(좌표 0,0)
 - 모듈 C: 규칙 기준선 `modules/c_rule.py`(R0·R1, α·β는 학습셋으로만 맞춤), 검증 `eval/val_c.py` → `results/week12/c_train/`.
   '안 보임' 임계값은 검증셋에서 정해 `k0_vis_threshold.json`에 기록하고 테스트 때 그대로 쓴다. 테스트셋은 최종 1회만 채점
-- 모듈 C 최종 모델: **k0_v2** (`runs/pose/k0_v2/weights/best.pt`, 검증 K0 보임 오차 중앙값 기준 선택), 안 보임 임계값 K0 신뢰도 < 0.76.
-  `results/week12/c_train/final_model.json`. 모델 비교는 `eval/compare_c.py`
-- 아직 없는 것 (나중에 추가 예정): 모듈 A 학습 가중치, 모듈 B 코드, 숙도 정답 1,073개.
+- 모듈 C 최종: **2단계** — k0_v2(전체 사진 pose, 딸기 검출) → 박스 위쪽 정사각형 크롭 384px → **k0crop_v1**(크롭 pose)로 K0·K1.
+  안 보임 = 크롭 pose K0 신뢰도 < 0.92. `results/week12/c_train/final_model.json`, 근거 `results/week12/c_train/stage2/summary.md`
+  (크롭 `tools/make_k0_crops.py`, 학습 `tools/train_stage2.py`, 평가 `eval/val_c_stage2.py` → `eval/stage2_report.py`).
+  이전 최종 k0_v2 단독(임계값 0.76)은 `final_model_history.json`. 단일 모델 비교는 `eval/compare_c.py`
+- 모듈 B: `modules/b_ripeness.py` (30/80% 유지, 익은 색 = 빨강 H≤15·≥160 + 주황 H16~20 + 옅은 분홍 S60~89, 어두운 갈색은 판단 불가).
+  학습셋 절단점 라벨(완숙/x)로만 맞춤 → `eval/val_b.py`, `results/week12/b_train/summary.md`
+- A→B 거르기: `modules/gate.py` (신뢰도·모양 → 버림. 가림 보류는 합성 실험 결과로 기본 꺼짐). 신뢰도 기준은 A 가중치가 생기면
+  `eval/tune_gate.py`로 검증셋에서 정함 (그전엔 임시 0.5)
+- 각도·가림: 영상에서는 추적 ID별 익은 색 비율 중앙값 (`modules/view_fusion.py`, 5장 미만 '불확실'). 가시율 추정 `modules/d_visibility.py`는
+  오차가 커서(0.12) 판정에 안 씀. 근거 `eval/sim_occlusion.py` → `results/week12/d_view/summary.md`, 방법론 `docs/view_occlusion_method.md`
+- 아직 없는 것 (나중에 추가 예정): 모듈 A 학습 가중치, 숙도 정답 1,073개.
   필요하면 새로 만들거나 추가될 때까지 기다린다 — 11주차 결과가 있다고 가정하지 않는다

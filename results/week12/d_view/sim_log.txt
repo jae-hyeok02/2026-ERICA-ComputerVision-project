@@ -1,0 +1,13 @@
+base train 1432 samples 10015 | val 128 samples 896
+D chosen {'method': 'hull', 'edge_k': None, 'shape_c': 0.8823} train MAE 0.1246 val MAE 0.1274
+gate hold rule J 0.7667738915003174 0.7957062242776529
+v* = 0.0 train J 0.8883 val J 0.9154
+random train J 0.9217 val J 0.94
+max_area train J 0.9437 val J 0.962
+max_vis train J 0.9507 val J 0.973
+median_vis train J 0.97 val J 0.962
+q25_vis train J 0.8964 val J 0.9459
+median_first_2 train J 0.9252 val J 0.902
+median_first_3 train J 0.9407 val J 0.924
+median_first_5 train J 0.9523 val J 0.962
+{"d_method": "hull", "d_edge_k": null, "d_shape_c": 0.8823, "hold_v_star": 0.0, "multi_frame": "median_vis", "note": "학습셋 합성 가림으로 선택, 검증셋 확인. 테스트셋 미사용"}

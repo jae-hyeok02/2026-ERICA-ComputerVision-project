@@ -1,0 +1,8 @@
+{
+  "d_method": "hull",
+  "d_edge_k": null,
+  "d_shape_c": 0.8823,
+  "hold_v_star": 0.0,
+  "multi_frame": "median_vis",
+  "note": "학습셋 합성 가림으로 선택, 검증셋 확인. 테스트셋 미사용"
+}
