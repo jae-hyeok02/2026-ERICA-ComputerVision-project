@@ -1,0 +1,12 @@
+[
+  {
+    "final_model": "k0_v2",
+    "weights": "runs/pose/k0_v2/weights/best.pt",
+    "k0_conf_threshold": 0.76,
+    "criterion": "검증셋 K0 보임(2) 정규화 오차 중앙값 최소",
+    "val_k0_v2_median": {
+      "k0_v1": 0.22474302351474762,
+      "k0_v2": 0.2061474248766899
+    }
+  }
+]

@@ -99,7 +99,7 @@ def run_pose(weights, rows, split, imgsz, conf):
             if gid in match:
                 p = match[gid]
                 k1 = (kxy[p, 1], float(kconf[p, 1])) if kxy.shape[1] > 1 else (None, None)
-                out[i] = (kxy[p, 0], float(kconf[p, 0]), k1[0], k1[1], float(bconf[p]))
+                out[i] = (kxy[p, 0], float(kconf[p, 0]), k1[0], k1[1], float(bconf[p]), boxes[p])
     return out, n_pred
 
 

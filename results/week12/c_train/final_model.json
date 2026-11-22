@@ -1,10 +1,19 @@
 {
-  "final_model": "k0_v2",
-  "weights": "runs/pose/k0_v2/weights/best.pt",
-  "k0_conf_threshold": 0.76,
-  "criterion": "검증셋 K0 보임(2) 정규화 오차 중앙값 최소",
-  "val_k0_v2_median": {
-    "k0_v1": 0.22474302351474762,
-    "k0_v2": 0.2061474248766899
-  }
+  "final_model": "2단계: k0_v2(딸기 검출) + k0crop_v1(크롭 pose)",
+  "detector_weights": "runs/pose/k0_v2/weights/best.pt",
+  "crop_pose_weights": "runs/pose/k0crop_v1/weights/best.pt",
+  "crop": "박스 위 1.0h, 좌우 0.5w, 아래 0.2h 여유 → 정사각형 → 384px (tools/make_k0_crops.py crop_square)",
+  "k0_conf_threshold": 0.92,
+  "k0_conf_source": "크롭 pose K0 신뢰도",
+  "criterion": "보임 판정: 검증셋 안 보임 F1 최대 / 점: 검증셋 K0 보임 오차 중앙값 최소",
+  "val": {
+    "hidden_f1": 0.888888888888889,
+    "hidden_precision": 0.8333333333333334,
+    "hidden_recall": 0.9523809523809523,
+    "auc": 0.9238095238095239,
+    "k0_v2_median": 0.10388106480240822,
+    "k0_v2_pck10": 0.5
+  },
+  "selected_on": "2026-11-22",
+  "previous": "k0_v2"
 }
