@@ -1,0 +1,20 @@
+{
+  "beta": 0.35,
+  "alpha": 0.33,
+  "fit_split": "train",
+  "fit_n_k0_v2": 221,
+  "train_median_err_r0": 0.21709061386512016,
+  "train_median_err_r1": 0.19552467157360112,
+  "r1_tie_ratio_train": 0.05,
+  "green_hsv": {
+    "h": [
+      35,
+      90
+    ],
+    "s_min": 60,
+    "v_min": 40
+  },
+  "ring_k": 0.15,
+  "end_k": 0.3,
+  "tie_ratio": 0.2
+}

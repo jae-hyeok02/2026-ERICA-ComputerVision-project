@@ -32,5 +32,7 @@
 - 절단점 라벨링 도구: 대상 `labels/k0_targets.csv`(`tools/make_k0_targets.py`), 라벨러 `tools/k0_labeler.py` → `labels/k0_labels.csv`,
   YOLO pose 변환 `tools/k0_to_yolo_pose.py` → `dataset/k0_pose`, `data/k0_pose.yaml`, 집계 `tools/k0_summary.py`.
   점: K0 = 절단점(과경), K1 = 꽃받침 중심(선택). visibility 2 보임 / 1 애매 / 0 안 보임(좌표 0,0)
+- 모듈 C: 규칙 기준선 `modules/c_rule.py`(R0·R1, α·β는 학습셋으로만 맞춤), 검증 `eval/val_c.py` → `results/week12/c_train/`.
+  '안 보임' 임계값은 검증셋에서 정해 `k0_vis_threshold.json`에 기록하고 테스트 때 그대로 쓴다. 테스트셋은 최종 1회만 채점
 - 아직 없는 것 (나중에 추가 예정): 모듈 A 학습 가중치, 모듈 B 코드, 숙도 정답 1,073개.
   필요하면 새로 만들거나 추가될 때까지 기다린다 — 11주차 결과가 있다고 가정하지 않는다

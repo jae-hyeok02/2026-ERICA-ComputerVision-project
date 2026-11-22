@@ -4,3 +4,6 @@
 # docs/*.pdf
 tools/__pycache__/
 __pycache__/
+
+runs/
+*.pt
