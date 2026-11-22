@@ -32,11 +32,15 @@ from modules import c_rule as C  # noqa: E402
 
 CLEAN = ROOT / "dataset" / "StrawDI_Db1_noflower"
 OUT = ROOT / "results" / "week12" / "c_train"
-RUN = ROOT / "runs" / "pose" / "k0_v1"
+# k0_v1 은 project=runs/pose(상대경로)로 돌려서 Ultralytics가 runs_dir/pose/ 아래에 한 번 더 붙여 경로가 겹쳤다.
+RUN = ROOT / "runs" / "pose" / "runs" / "pose" / "k0_v1"
 
-TRAIN_CMD = (".venv\\Scripts\\yolo.exe pose train model=yolo11s-pose.pt data=data/k0_pose.yaml imgsz=1024 "
-             "epochs=100 patience=30 batch=6 flipud=0 fliplr=0.5 hsv_h=0 hsv_s=0 "
-             "project=runs/pose name=k0_v1 exist_ok=False device=0")
+TRAIN_ARGS = ("model=yolo11s-pose.pt data=data/k0_pose.yaml imgsz=1024 epochs=100 patience=30 batch=6 "
+              "flipud=0 fliplr=0.5 hsv_h=0 hsv_s=0")
+TRAIN_CMD_USED = f".venv\\Scripts\\yolo.exe pose train {TRAIN_ARGS} project=runs/pose name=k0_v1 device=0"
+# 고친 명령: project 를 절대경로($PWD 기준)로 → runs/pose/<name> 에 그대로 저장. 새로 학습할 때마다 name 을 바꾼다.
+TRAIN_CMD = (f".venv\\Scripts\\yolo.exe pose train {TRAIN_ARGS} "
+             "project=\"$PWD\\runs\\pose\" name=k0_v2 exist_ok=False device=0")
 
 
 def iou(a, b):
@@ -151,17 +155,34 @@ def ultra_val(weights, split, imgsz, out):
             "pose_map50": float(m.pose.map50), "pose_map50_95": float(m.pose.map)}
 
 
-def train_info():
+def train_info(run=RUN):
     info = {}
-    rc = RUN / "results.csv"
+    rc = Path(run) / "results.csv"
     if rc.exists():
         with open(rc, encoding="utf-8") as fp:
             rs = [{k.strip(): v for k, v in r.items()} for r in csv.DictReader(fp)]
-        key = next((k for k in rs[0] if k.startswith("metrics/mAP50-95(P)")), None)
-        if key:
-            best = max(rs, key=lambda r: float(r[key]))
-            info = {"epochs_run": len(rs), "best_epoch": int(float(best["epoch"])), "best_pose_map50_95_val": float(best[key])}
+        if "metrics/mAP50-95(P)" in rs[0]:
+            def fit(r):   # Ultralytics pose fitness: 박스·pose 각각 0.1×mAP50 + 0.9×mAP50-95 의 합
+                return sum(0.1 * float(r[f"metrics/mAP50({t})"]) + 0.9 * float(r[f"metrics/mAP50-95({t})"]) for t in "BP")
+            bf = max(rs, key=fit)
+            bp = max(rs, key=lambda r: float(r["metrics/mAP50-95(P)"]))
+            info = {"epochs_run": len(rs), "best_pt_epoch": int(float(bf["epoch"])),
+                    "best_pt_pose_map50_95": float(bf["metrics/mAP50-95(P)"]),
+                    "best_pt_box_map50_95": float(bf["metrics/mAP50-95(B)"]),
+                    "pose_best_epoch": int(float(bp["epoch"])), "pose_best_map50_95": float(bp["metrics/mAP50-95(P)"])}
     return info
+
+
+def read_args(run):
+    p = Path(run) / "args.yaml"
+    if not p.exists():
+        return {}
+    out = {}   # args.yaml 은 'key: value' 한 줄씩이라 간단히 읽는다
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if ":" in line and not line.startswith(" "):
+            k, v = line.split(":", 1)
+            out[k.strip()] = v.strip()
+    return out
 
 
 def write_summary(out, params, rule_res, pose=None):
@@ -203,9 +224,16 @@ def write_summary(out, params, rule_res, pose=None):
               "- 내장 pose mAP는 점이 없는(완숙 아님·안 보임) 딸기도 섞여 있고 OKS 시그마가 사람 관절용 기본값이라, "
               "절단점 정확도 판단에는 위의 정규화 오차·PCK를 쓴다."]
         ti = pose.get("train", {})
+        L += ["", "## YOLO11-pose 학습 기록", ""]
         if ti:
-            L += ["", f"- 학습: {ti['epochs_run']} epoch 실행, 최고 성능 {ti['best_epoch']}번째 "
-                  f"(검증 pose mAP50-95 {ti['best_pose_map50_95_val']:.3f})"]
+            L += [f"- {ti['epochs_run']} epoch 실행. 가중치: `{pose['weights_rel']}`",
+                  f"- best.pt = {ti['best_pt_epoch']}번째 epoch (Ultralytics 기준: 박스+pose 합산 점수 최고. "
+                  f"검증 box mAP50-95 {ti['best_pt_box_map50_95']:.3f}, pose mAP50-95 {ti['best_pt_pose_map50_95']:.3f})",
+                  f"- pose mAP50-95만 보면 최고는 {ti['pose_best_epoch']}번째 ({ti['pose_best_map50_95']:.3f})"]
+        ar = pose.get("args", {})
+        if ar:
+            keys = ["model", "imgsz", "epochs", "patience", "batch", "pose", "flipud", "fliplr", "hsv_h", "hsv_s"]
+            L += ["- 설정 (args.yaml): " + ", ".join(f"{k} {ar[k]}" for k in keys if k in ar)]
     else:
         L += ["", "## YOLO11-pose 학습 (대기 중)", "",
               "아래 명령으로 학습한 뒤 `python eval/val_c.py` 를 실행하면 이 표에 pose 결과가 추가된다.", "",
@@ -221,22 +249,24 @@ def write_summary(out, params, rule_res, pose=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--weights", default=str(RUN / "weights" / "best.pt"))
+    ap.add_argument("--run", default=str(RUN), help="학습 결과 폴더 (weights/best.pt, results.csv)")
+    ap.add_argument("--weights", help="기본: <run>/weights/best.pt")
     ap.add_argument("--split", default="val", choices=["val", "test"])
     ap.add_argument("--final-test", action="store_true", help="최종 테스트 1회 채점일 때만")
     ap.add_argument("--rules-only", action="store_true")
     ap.add_argument("--imgsz", type=int, default=1024)
     ap.add_argument("--conf", type=float, default=0.25, help="pose 예측 박스 신뢰도 하한")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--rule-params", default=str(OUT / "rule_params.json"))
     a = ap.parse_args()
-    out = Path(a.out)
+    out = Path(a.out).resolve()   # 상대경로면 Ultralytics가 runs/pose 아래에 또 붙이므로 절대경로로
     out.mkdir(parents=True, exist_ok=True)
     if a.split == "test" and not a.final_test:
         raise SystemExit("테스트셋은 이 단계에서 채점하지 않습니다 (--final-test 없이 거부).")
     if a.split == "test":
         raise SystemExit("최종 테스트 채점 절차는 아직 확정 전입니다. 모델·임계값 확정 후 따로 실행하세요.")
 
-    params = json.loads((out / "rule_params.json").read_text(encoding="utf-8"))
+    params = json.loads(Path(a.rule_params).read_text(encoding="utf-8"))
     rows = C.load_rows("val")
     geos = C.geometries(rows)
     rule_res = {"R0": C.evaluate(rows, geos, "r0", params["beta"]), "R1": C.evaluate(rows, geos, "r1", params["alpha"])}
@@ -245,7 +275,7 @@ def main():
         print(f"-> {out / 'summary.md'} (규칙만)")
         return
 
-    w = Path(a.weights)
+    w = Path(a.weights) if a.weights else Path(a.run) / "weights" / "best.pt"
     if not w.exists():
         raise SystemExit(f"가중치가 없습니다: {w}")
     pred, n_pred = run_pose(w, rows, "val", a.imgsz, a.conf)
@@ -254,8 +284,9 @@ def main():
     pose = {"metrics": pose_eval(rows, geos, pred), "n_rows": len(rows), "n_matched": len(matched),
             "rules_on_matched": {"R0": C.evaluate([rows[i] for i in matched], [geos[i] for i in matched], "r0", params["beta"]),
                                  "R1": C.evaluate([rows[i] for i in matched], [geos[i] for i in matched], "r1", params["alpha"])},
-            "threshold": best, "threshold_n": n_th, "ultra": ultra_val(w, "val", a.imgsz, out), "train": train_info(),
-            "weights": str(w), "conf": a.conf}
+            "threshold": best, "threshold_n": n_th, "ultra": ultra_val(w, "val", a.imgsz, out), "train": train_info(a.run), "args": read_args(a.run), "run": Path(a.run).name,
+            "weights": str(w), "conf": a.conf,
+            "weights_rel": w.resolve().relative_to(ROOT).as_posix() if ROOT in w.resolve().parents else str(w)}
     (out / "k0_vis_threshold.json").write_text(json.dumps(
         {"k0_conf_threshold": best["t"], "rule": "K0 신뢰도 < t 이면 '과경 안 보임'", "chosen_on": "val",
          "criterion": "안 보임 클래스 F1 최대", "val": best, "weights": str(w)}, ensure_ascii=False, indent=2),

@@ -1,0 +1,307 @@
+{
+  "rules": {
+    "R0": {
+      "k0_v2": {
+        "n": 22,
+        "mean": 0.30281203094152237,
+        "median": 0.29274413657755627,
+        "pck10": 0.18181818181818182,
+        "pck20": 0.36363636363636365
+      },
+      "k0_v1": {
+        "n": 3,
+        "mean": 0.5941542082928936,
+        "median": 0.40163854394218973,
+        "pck10": 0.0,
+        "pck20": 0.0
+      },
+      "k0_v12": {
+        "n": 25,
+        "mean": 0.33777309222368684,
+        "median": 0.32061220093705567,
+        "pck10": 0.16,
+        "pck20": 0.32
+      },
+      "k1": {
+        "n": 29,
+        "mean": 0.16854768266953943,
+        "median": 0.11262261091079291,
+        "pck10": 0.4482758620689655,
+        "pck20": 0.7931034482758621
+      }
+    },
+    "R1": {
+      "k0_v2": {
+        "n": 22,
+        "mean": 0.35125433030354125,
+        "median": 0.2830419217782957,
+        "pck10": 0.045454545454545456,
+        "pck20": 0.3181818181818182
+      },
+      "k0_v1": {
+        "n": 3,
+        "mean": 0.9709712385269825,
+        "median": 0.4013086030992967,
+        "pck10": 0.0,
+        "pck20": 0.0
+      },
+      "k0_v12": {
+        "n": 25,
+        "mean": 0.42562035929035424,
+        "median": 0.29937679599647454,
+        "pck10": 0.04,
+        "pck20": 0.28
+      },
+      "k1": {
+        "n": 29,
+        "mean": 0.22746238022588589,
+        "median": 0.07101844871296928,
+        "pck10": 0.5517241379310345,
+        "pck20": 0.7241379310344828
+      }
+    }
+  },
+  "pose": {
+    "metrics": {
+      "k0_v2": {
+        "n": 22,
+        "mean": 0.22110115685923534,
+        "median": 0.2061474248766899,
+        "pck10": 0.22727272727272727,
+        "pck20": 0.45454545454545453
+      },
+      "k0_v1": {
+        "n": 3,
+        "mean": 0.24427253007888794,
+        "median": 0.24740037322044373,
+        "pck10": 0.0,
+        "pck20": 0.3333333333333333
+      },
+      "k0_v12": {
+        "n": 25,
+        "mean": 0.22388172164559364,
+        "median": 0.20963922142982483,
+        "pck10": 0.2,
+        "pck20": 0.44
+      },
+      "k1": {
+        "n": 29,
+        "mean": 0.07730071208086507,
+        "median": 0.06279437243938446,
+        "pck10": 0.6896551724137931,
+        "pck20": 0.9310344827586207
+      }
+    },
+    "n_rows": 48,
+    "n_matched": 46,
+    "rules_on_matched": {
+      "R0": {
+        "k0_v2": {
+          "n": 22,
+          "mean": 0.30281203094152237,
+          "median": 0.29274413657755627,
+          "pck10": 0.18181818181818182,
+          "pck20": 0.36363636363636365
+        },
+        "k0_v1": {
+          "n": 3,
+          "mean": 0.5941542082928936,
+          "median": 0.40163854394218973,
+          "pck10": 0.0,
+          "pck20": 0.0
+        },
+        "k0_v12": {
+          "n": 25,
+          "mean": 0.33777309222368684,
+          "median": 0.32061220093705567,
+          "pck10": 0.16,
+          "pck20": 0.32
+        },
+        "k1": {
+          "n": 29,
+          "mean": 0.16854768266953943,
+          "median": 0.11262261091079291,
+          "pck10": 0.4482758620689655,
+          "pck20": 0.7931034482758621
+        }
+      },
+      "R1": {
+        "k0_v2": {
+          "n": 22,
+          "mean": 0.35125433030354125,
+          "median": 0.2830419217782957,
+          "pck10": 0.045454545454545456,
+          "pck20": 0.3181818181818182
+        },
+        "k0_v1": {
+          "n": 3,
+          "mean": 0.9709712385269825,
+          "median": 0.4013086030992967,
+          "pck10": 0.0,
+          "pck20": 0.0
+        },
+        "k0_v12": {
+          "n": 25,
+          "mean": 0.42562035929035424,
+          "median": 0.29937679599647454,
+          "pck10": 0.04,
+          "pck20": 0.28
+        },
+        "k1": {
+          "n": 29,
+          "mean": 0.22746238022588589,
+          "median": 0.07101844871296928,
+          "pck10": 0.5517241379310345,
+          "pck20": 0.7241379310344828
+        }
+      }
+    },
+    "threshold": {
+      "t": 0.76,
+      "f1": 0.7636363636363637,
+      "precision": 0.6176470588235294,
+      "recall": 1.0,
+      "accuracy": 0.717391304347826,
+      "tp": 21,
+      "fp": 13,
+      "fn": 0,
+      "tn": 12
+    },
+    "threshold_n": 46,
+    "ultra": {
+      "box_map50": 0.9238734702713773,
+      "box_map50_95": 0.8553336139301045,
+      "pose_map50": 0.15730665273423894,
+      "pose_map50_95": 0.14519028231093345
+    },
+    "train": {
+      "epochs_run": 40,
+      "best_pt_epoch": 38,
+      "best_pt_pose_map50_95": 0.14595,
+      "best_pt_box_map50_95": 0.8561,
+      "pose_best_epoch": 25,
+      "pose_best_map50_95": 0.16211
+    },
+    "args": {
+      "task": "pose",
+      "mode": "train",
+      "model": "yolo11s-pose.pt",
+      "data": "data/k0_pose.yaml",
+      "epochs": "40",
+      "time": "null",
+      "patience": "40",
+      "batch": "6",
+      "imgsz": "1024",
+      "save": "true",
+      "save_period": "-1",
+      "cache": "false",
+      "device": "\"0\"",
+      "workers": "8",
+      "project": "C:\\Users\\kol53\\Documents\\2026-ERICA-ComputerVision-project\\runs\\pose",
+      "name": "k0_v2",
+      "exist_ok": "false",
+      "pretrained": "true",
+      "cls_remap": "true",
+      "optimizer": "auto",
+      "verbose": "true",
+      "seed": "0",
+      "deterministic": "true",
+      "single_cls": "false",
+      "rect": "false",
+      "cos_lr": "false",
+      "close_mosaic": "10",
+      "resume": "false",
+      "amp": "true",
+      "fraction": "1.0",
+      "profile": "false",
+      "freeze": "null",
+      "multi_scale": "0.0",
+      "compile": "false",
+      "channels_last": "null",
+      "overlap_mask": "true",
+      "mask_ratio": "4",
+      "dropout": "0.0",
+      "val": "true",
+      "split": "val",
+      "save_json": "false",
+      "conf": "null",
+      "iou": "null",
+      "max_det": "300",
+      "quantize": "null",
+      "dnn": "false",
+      "plots": "true",
+      "nms": "null",
+      "tile": "false",
+      "source": "null",
+      "vid_stride": "1",
+      "stream_buffer": "false",
+      "visualize": "false",
+      "augment": "false",
+      "agnostic_nms": "false",
+      "classes": "null",
+      "retina_masks": "false",
+      "embed": "null",
+      "show": "false",
+      "save_frames": "false",
+      "save_txt": "false",
+      "save_conf": "false",
+      "save_crop": "false",
+      "show_labels": "true",
+      "show_conf": "true",
+      "show_boxes": "true",
+      "line_width": "null",
+      "format": "torchscript",
+      "optimize": "false",
+      "dynamic": "false",
+      "simplify": "true",
+      "opset": "null",
+      "workspace": "null",
+      "lr0": "0.01",
+      "lrf": "0.01",
+      "momentum": "0.937",
+      "weight_decay": "0.0005",
+      "warmup_epochs": "3.0",
+      "warmup_momentum": "0.8",
+      "warmup_bias_lr": "0.1",
+      "distill_model": "null",
+      "dis": "6.0",
+      "box": "7.5",
+      "cls": "0.5",
+      "cls_pw": "0.0",
+      "dfl": "1.5",
+      "pose": "24",
+      "kobj": "1.0",
+      "rle": "1.0",
+      "angle": "1.0",
+      "dlog": "1.0",
+      "dgrad": "0.5",
+      "dlam": "1.0",
+      "nbs": "64",
+      "hsv_h": "0",
+      "hsv_s": "0",
+      "hsv_v": "0.4",
+      "degrees": "0.0",
+      "translate": "0.1",
+      "scale": "0.5",
+      "shear": "0.0",
+      "perspective": "0.0",
+      "flipud": "0",
+      "fliplr": "0.5",
+      "bgr": "0.0",
+      "mosaic": "1.0",
+      "mixup": "0.0",
+      "cutmix": "0.0",
+      "copy_paste": "0.0",
+      "copy_paste_mode": "flip",
+      "auto_augment": "randaugment",
+      "erasing": "0.4",
+      "cfg": "null",
+      "tracker": "tracktrack.yaml",
+      "save_dir": "C:\\Users\\kol53\\Documents\\2026-ERICA-ComputerVision-project\\runs\\pose\\k0_v2"
+    },
+    "run": "k0_v2",
+    "weights": "runs\\pose\\k0_v2\\weights\\best.pt",
+    "conf": 0.25,
+    "weights_rel": "runs/pose/k0_v2/weights/best.pt"
+  }
+}

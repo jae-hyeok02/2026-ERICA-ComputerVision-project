@@ -1,0 +1,21 @@
+{
+  "k0_conf_threshold": 0.76,
+  "rule": "K0 신뢰도 < t 이면 '과경 안 보임'",
+  "chosen_on": "val",
+  "criterion": "안 보임 클래스 F1 최대",
+  "val": {
+    "t": 0.76,
+    "f1": 0.7636363636363637,
+    "precision": 0.6176470588235294,
+    "recall": 1.0,
+    "accuracy": 0.717391304347826,
+    "tp": 21,
+    "fp": 13,
+    "fn": 0,
+    "tn": 12
+  },
+  "weights": "runs\\pose\\k0_v2\\weights\\best.pt",
+  "final_model": "k0_v2",
+  "selected_by": "검증셋 K0 보임(2) 정규화 오차 중앙값 최소",
+  "selected_on": "2026-11-22"
+}
