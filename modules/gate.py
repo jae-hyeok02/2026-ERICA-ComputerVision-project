@@ -16,8 +16,9 @@
   가림 대응은 보류 대신 여러 프레임 중앙값(modules/view_fusion.py)으로 한다. 로봇이 '다시 보기'를 할 수 있을 때만 켠다.
 
 기준값 근거
-  - CONF_MIN: 모듈 A 가중치가 아직 없어 **미확정(임시 0.5)**. eval/tune_gate.py 로 검증셋에서 정한 값을
-    results/week12/gate/conf_threshold.json 에 기록하고 load_conf_threshold()로 읽는다.
+  - CONF_MIN: **0.37** — 11주차 모듈 A(runs/segment/strawdi_y11s_restore)로 eval/tune_gate.py 를 검증셋에서 돌려 정함
+    (완숙 108/108 유지 + F1 최대). results/week12/gate/conf_threshold.json 에 기록돼 있고 load_conf_threshold()로 읽는다.
+    파일이 없을 때만 CONF_MIN_DEFAULT(0.5)를 쓴다. 근거: results/week12/gate/summary.md
   - 모양: 학습셋 딸기 정답 마스크(StrawDI_Db1_noflower, 12,983개, 가려져 조각난 것 포함)의 분포에서
     진짜 딸기 99%가 통과하도록 1/99 백분위로 잡음 (면적 1% = 160px, 볼록도 1% = 0.45, 가로세로비 99% = 3.65)
   - 가림 의심: 같은 분포의 5 백분위 (볼록도 0.70, 가장 큰 조각 픽셀 비율 0.945 → 0.94) — 임시. 사진으로 확인 필요
@@ -32,7 +33,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 CONF_FILE = ROOT / "results" / "week12" / "gate" / "conf_threshold.json"
 
-CONF_MIN_DEFAULT = 0.5   # 임시값. tune_gate 결과가 있으면 그 값을 씀
+CONF_MIN_DEFAULT = 0.5   # conf_threshold.json 이 없을 때만 쓰는 예비값 (확정값 0.37 은 json 에 있음)
 AREA_MIN = 160
 ASPECT_MAX = 3.65
 SOLIDITY_MIN = 0.45

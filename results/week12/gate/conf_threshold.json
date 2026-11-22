@@ -1,0 +1,23 @@
+{
+  "conf_min": 0.37,
+  "weights": "runs/segment/strawdi_y11s_restore/weights/best.pt",
+  "split": "val",
+  "rule": "완숙 재현율 최대 유지 + F1 최대",
+  "at_threshold": {
+    "thr": 0.37,
+    "tp": 530,
+    "fp": 23,
+    "fn": 42,
+    "precision": 0.9584086799276673,
+    "recall": 0.9265734265734266,
+    "f1": 0.9422222222222223,
+    "ripe_tp": 108,
+    "ripe_n": 108,
+    "ripe_recall": 1.0
+  },
+  "shape_reject_after_conf": {
+    "fp_removed": 9,
+    "tp_removed": 8,
+    "ripe_tp_removed": 0
+  }
+}

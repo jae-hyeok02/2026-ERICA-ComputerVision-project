@@ -42,10 +42,23 @@
   (크롭 `tools/make_k0_crops.py`, 학습 `tools/train_stage2.py`, 평가 `eval/val_c_stage2.py` → `eval/stage2_report.py`).
   이전 최종 k0_v2 단독(임계값 0.76)은 `final_model_history.json`. 단일 모델 비교는 `eval/compare_c.py`
 - 모듈 B: `modules/b_ripeness.py` (30/80% 유지, 익은 색 = 빨강 H≤15·≥160 + 주황 H16~20 + 옅은 분홍 S60~89, 어두운 갈색은 판단 불가).
-  학습셋 절단점 라벨(완숙/x)로만 맞춤 → `eval/val_b.py`, `results/week12/b_train/summary.md`
-- A→B 거르기: `modules/gate.py` (신뢰도·모양 → 버림. 가림 보류는 합성 실험 결과로 기본 꺼짐). 신뢰도 기준은 A 가중치가 생기면
-  `eval/tune_gate.py`로 검증셋에서 정함 (그전엔 임시 0.5)
+  학습셋 절단점 라벨(완숙/x)로만 맞춤 → `eval/val_b.py`, `results/week12/b_train/summary.md`.
+  11주차 규칙(빨강 H≤10·≥160 + 주황 H11~22, S≥80)은 비교 행으로만 둔다.
+  **테스트 최종 채점 완료(2026-11-22, 1회)**: 완숙 정밀도 97.0%·재현율 81.4%(판단 불가로 완숙 11개 보류) → `results/week12/b_test/summary.md`.
+  이 결과로 규칙을 고치지 않는다. 고치려면 학습셋으로 확인하고 새 사진으로 평가
+- A→B 거르기: `modules/gate.py` (신뢰도·모양 → 버림. 가림 보류는 합성 실험 결과로 기본 꺼짐). 신뢰도 기준 **0.37**
+  (`eval/tune_gate.py`, 검증셋에서 완숙 108/108 유지 + F1 최대 → `results/week12/gate/conf_threshold.json`, `summary.md`)
 - 각도·가림: 영상에서는 추적 ID별 익은 색 비율 중앙값 (`modules/view_fusion.py`, 5장 미만 '불확실'). 가시율 추정 `modules/d_visibility.py`는
   오차가 커서(0.12) 판정에 안 씀. 근거 `eval/sim_occlusion.py` → `results/week12/d_view/summary.md`, 방법론 `docs/view_occlusion_method.md`
-- 아직 없는 것 (나중에 추가 예정): 모듈 A 학습 가중치, 숙도 정답 1,073개.
-  필요하면 새로 만들거나 추가될 때까지 기다린다 — 11주차 결과가 있다고 가정하지 않는다
+
+## 받은 11주차 자료 (2026-11-22, `dataset/etc_data` → 풀어 둔 곳)
+- 모듈 A 가중치: `runs/segment/strawdi_y11s_restore/weights/best.pt` (best.pt.part1~3 이어 붙임. YOLO11s-seg, 1024px, 11주차 v3 정답으로 학습,
+  학습 기록 `runs/segment/strawdi_y11s_restore/results.csv`·`args.yaml`). 예측은 imgsz=1024, retina_masks=True
+- 11주차 코드·결과 원본: `dataset/berrygood_code_results/` (git 제외, 읽기 전용 참고). 발표 그림·GIF: `dataset/week11_images/` (StrawDI 파생이라 git 제외)
+- 숙도 정답(test 1,073개, Claude 판정 — **사람 판정 아님**): `labels/ripeness_test.csv` (원본 StrawDI_Db1 test 인스턴스 번호로 옮김,
+  `tools/import_week11_ripeness.py`, 근거 파일 `labels/week11/`, 검증 `labels/week11/ripeness_import_check.json`).
+  미숙 741 · 부분숙 127 · 완숙 199 · 판단 불가 6. 꽃 57개·아주 작은 2개는 정답 없음
+  - **테스트셋 정답이다.** 규칙 고르기·임계값 정하기에 쓰지 않는다. 채점은 `eval/test_b.py --final-test`로 최종 1회만
+    (결과 `results/week12/b_test/`, metrics.json 이 있으면 다시 안 돌아감 — 2026-11-22 채점 끝남)
+  - 11주차는 이 test 셋을 11주차 규칙 채점에 이미 썼다 (정답 마스크 기준 정확도 95.1%, 완숙 재현율 86.4%)
+- 아직 없는 것: 숙도 정답 학습·검증셋분. 필요하면 새로 만든다

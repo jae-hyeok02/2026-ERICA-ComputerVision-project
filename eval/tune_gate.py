@@ -104,7 +104,8 @@ def main():
         for k, (c, j) in enumerate(zip(confs, mt)):
             records.append((c, None if j < 0 else int(j), bool(j >= 0 and gripe[j])))
             g = G.check(pms[k], c, conf_min=0.0)
-            shape_log.append(dict(image=p.name, conf=round(c, 4), tp=int(j >= 0), gate=g.decision, reason=g.reason))
+            shape_log.append(dict(image=p.name, conf=round(c, 4), tp=int(j >= 0), gt_ripe=int(j >= 0 and gripe[j]),
+                                  gate=g.decision, reason=g.reason))
     rows = curve(records, n_gt, n_ripe)
     best = choose(rows)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -119,7 +120,8 @@ def main():
     kept = [s for s in shape_log if s["conf"] >= best["thr"]]
     rej = lambda tp: sum(s["gate"] == "reject" and s["tp"] == tp for s in kept)  # noqa: E731
     out = dict(conf_min=best["thr"], weights=a.weights, split=a.split, rule="완숙 재현율 최대 유지 + F1 최대",
-               at_threshold=best, shape_reject_after_conf=dict(fp_removed=rej(0), tp_removed=rej(1)))
+               at_threshold=best, shape_reject_after_conf=dict(fp_removed=rej(0), tp_removed=rej(1),
+                                            ripe_tp_removed=sum(s["gate"] == "reject" and s["gt_ripe"] for s in kept)))
     (OUT / "conf_threshold.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
 

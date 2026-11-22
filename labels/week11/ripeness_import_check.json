@@ -1,0 +1,20 @@
+{
+  "labels": 1073,
+  "area_rel_diff_max": 0.0103,
+  "area_exact": 432,
+  "week11_ratio_checked": 1067,
+  "week11_ratio_diff_max": 0.0005,
+  "week11_ratio_diff_mean": 0.0002,
+  "images_with_labels": 200,
+  "test_images": 200,
+  "original_instances_in_those_images": 1132,
+  "week11_flower_removed": 57,
+  "not_labeled": 59,
+  "distribution": {
+    "unripe": 741,
+    "partial": 127,
+    "ripe": 199,
+    "unknown": 6
+  },
+  "note": "area_rel_diff = |다시 칠한 픽셀 - 11주차 area_px| / area_px. week11_ratio_diff = 11주차 규칙 익은 색 비율 (다시 칠한 폴리곤 마스크 vs 11주차 v3 폴리곤 마스크). 정답은 Claude 판정(사람 아님)"
+}

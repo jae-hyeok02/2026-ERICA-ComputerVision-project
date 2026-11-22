@@ -1,0 +1,206 @@
+{
+  "a_정답마스크_12주차규칙": {
+    "n": 1067,
+    "accuracy": 0.911,
+    "macro_f1": 0.8956,
+    "unknown": 53,
+    "ripe_recall": 0.8141,
+    "ripe_precision": 0.9701,
+    "unripe_as_ripe": 0,
+    "ripe_as_unripe": 0,
+    "confusion": {
+      "rows": "정답 미숙/부분숙/완숙",
+      "cols": "예측 미숙/부분숙/완숙/판단 불가",
+      "matrix": [
+        [
+          697,
+          4,
+          0,
+          40
+        ],
+        [
+          7,
+          113,
+          5,
+          2
+        ],
+        [
+          0,
+          26,
+          162,
+          11
+        ]
+      ]
+    },
+    "per_class": {
+      "unripe": {
+        "precision": 0.9901,
+        "recall": 0.9406,
+        "f1": 0.9647,
+        "n": 741,
+        "predicted": 704
+      },
+      "partial": {
+        "precision": 0.7902,
+        "recall": 0.8898,
+        "f1": 0.837,
+        "n": 127,
+        "predicted": 143
+      },
+      "ripe": {
+        "precision": 0.9701,
+        "recall": 0.8141,
+        "f1": 0.8852,
+        "n": 199,
+        "predicted": 167
+      }
+    }
+  },
+  "a_정답마스크_11주차규칙": {
+    "n": 1067,
+    "accuracy": 0.9513,
+    "macro_f1": 0.8975,
+    "unknown": 0,
+    "ripe_recall": 0.8693,
+    "ripe_precision": 0.9153,
+    "unripe_as_ripe": 0,
+    "ripe_as_unripe": 0,
+    "confusion": {
+      "rows": "정답 미숙/부분숙/완숙",
+      "cols": "예측 미숙/부분숙/완숙/판단 불가",
+      "matrix": [
+        [
+          733,
+          8,
+          0,
+          0
+        ],
+        [
+          2,
+          109,
+          16,
+          0
+        ],
+        [
+          0,
+          26,
+          173,
+          0
+        ]
+      ]
+    },
+    "per_class": {
+      "unripe": {
+        "precision": 0.9973,
+        "recall": 0.9892,
+        "f1": 0.9932,
+        "n": 741,
+        "predicted": 735
+      },
+      "partial": {
+        "precision": 0.7622,
+        "recall": 0.8583,
+        "f1": 0.8074,
+        "n": 127,
+        "predicted": 143
+      },
+      "ripe": {
+        "precision": 0.9153,
+        "recall": 0.8693,
+        "f1": 0.8918,
+        "n": 199,
+        "predicted": 189
+      }
+    }
+  },
+  "b_모듈A+거르기+12주차규칙": {
+    "n": 1019,
+    "accuracy": 0.9382,
+    "macro_f1": 0.9089,
+    "unknown": 24,
+    "ripe_recall": 0.8238,
+    "ripe_precision": 0.9755,
+    "unripe_as_ripe": 0,
+    "ripe_as_unripe": 0,
+    "confusion": {
+      "rows": "정답 미숙/부분숙/완숙",
+      "cols": "예측 미숙/부분숙/완숙/판단 불가",
+      "matrix": [
+        [
+          683,
+          3,
+          0,
+          15
+        ],
+        [
+          6,
+          114,
+          4,
+          1
+        ],
+        [
+          0,
+          26,
+          159,
+          8
+        ]
+      ]
+    },
+    "per_class": {
+      "unripe": {
+        "precision": 0.9913,
+        "recall": 0.9743,
+        "f1": 0.9827,
+        "n": 701,
+        "predicted": 689
+      },
+      "partial": {
+        "precision": 0.7972,
+        "recall": 0.912,
+        "f1": 0.8507,
+        "n": 125,
+        "predicted": 143
+      },
+      "ripe": {
+        "precision": 0.9755,
+        "recall": 0.8238,
+        "f1": 0.8933,
+        "n": 193,
+        "predicted": 163
+      }
+    },
+    "놓친 정답(짝 없음, 숙도 집계 제외)": 48
+  },
+  "숙도별_검출(거르기 통과, IoU>=0.5)": {
+    "미숙": "701/741 (94.6%)",
+    "부분숙": "125/127 (98.4%)",
+    "완숙": "193/199 (97.0%)"
+  },
+  "모듈A_검출(원본 test 라벨 전체, 꽃 포함, 거르기 후)": {
+    "gt": 1132,
+    "tp": 1026,
+    "fp": 32,
+    "precision": 0.9698,
+    "recall": 0.9064,
+    "f1": 0.937,
+    "gate_rejected_after_conf": {
+      "odd_shape": 20,
+      "too_small": 9
+    }
+  },
+  "_설정": {
+    "conf_min": 0.37,
+    "a_weights": "runs/segment/strawdi_y11s_restore/weights/best.pt",
+    "imgsz": 1024,
+    "b_rule": {
+      "orange_h_max": 20,
+      "pink_s_min": 60,
+      "chosen_variant": "+ 주황·옅은 분홍 + 어두운 갈색 판단 불가",
+      "note": "학습셋으로 선택, 검증셋은 확인만. 테스트셋 미사용"
+    },
+    "gt": "labels/ripeness_test.csv",
+    "gt_note": "Claude 판정(사람 아님), 판단 불가 x 제외",
+    "run_at": "2026-11-22T22:16:31",
+    "git": "1d7c546a"
+  }
+}

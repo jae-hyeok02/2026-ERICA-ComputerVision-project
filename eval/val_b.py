@@ -62,6 +62,13 @@ def ratio(px, omax, psmin):
     return float((red | orange | pink).mean())
 
 
+def ratio_week11(px):
+    """11주차 규칙 (받은 코드 scripts/ripeness_rule.py): 빨강 H<=10·>=160 + 주황 H11~22, S>=80, V>=50, 분모 = 마스크 전체."""
+    p = px.astype(np.int16)
+    h, s, v = p[:, 0], p[:, 1], p[:, 2]
+    return float((((h <= 22) | (h >= 160)) & (s >= 80) & (v >= 50)).mean())
+
+
 def score(insts, pred):
     c = {k: [0, 0] for k in ("ripe", "x", "neg")}
     for it, p in zip(insts, pred):
@@ -125,6 +132,11 @@ def main():
         ("+ 주황·옅은 분홍 + 흰 띠 1/5 + 어두운 갈색 판단 불가", omax, ps, "ratio_or_band", True),
     ]
     table, per_inst = [], []
+    w11 = {"name": "11주차 규칙 (빨강 H<=10·>=160 + 주황 H11~22, S>=80), 비교용·선택 후보 아님"}
+    for split, insts in (("train", tr), ("val", va)):
+        w11[split] = score(insts, [ratio_week11(it["px"]) >= B.RIPE_MIN for it in insts])
+        w11[split + "_unknown"] = 0
+    print(w11["name"], "\n  train", fmt(w11["train"]), "\n  val  ", fmt(w11["val"]))
     for name, o, p, dec, br in variants:
         row = {"name": name}
         for split, insts in (("train", tr), ("val", va)):
@@ -143,6 +155,7 @@ def main():
 
     # 결정 규칙 선택 (학습셋 J, 같으면 약한 음성 오판 적은 쪽)
     cand = table[1:]
+    table.insert(0, w11)
     chosen = sorted(cand, key=lambda r: (-round(r["train"]["J"], 6), r["train"]["neg_as_ripe"][0]))[0]
     cfg = dict(orange_h_max=omax, pink_s_min=ps, chosen_variant=chosen["name"],
                note="학습셋으로 선택, 검증셋은 확인만. 테스트셋 미사용")
