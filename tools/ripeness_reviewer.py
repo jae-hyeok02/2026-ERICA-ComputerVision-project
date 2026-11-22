@@ -38,8 +38,16 @@ from k0_labeler import put_texts  # noqa: E402  (한글 표시)
 SAMPLE = ROOT / "labels" / "ripeness_review_sample.csv"
 DATA = ROOT / "dataset" / "StrawDI_Db1"
 FIELDS = ["order", "image_path", "instance_id", "repeat", "reviewer", "human", "seconds", "timestamp"]
-TILE = 560
-WIN_W, WIN_H = 2 * TILE + 30, 70 + TILE + 150
+TILE = 560                           # 두 사진 크기 (변경 없음)
+HEADER_H = 78
+LABEL_H = 24                         # 사진 위 작은 제목 줄
+TILE_Y = HEADER_H + LABEL_H
+SIDE_X = 2 * TILE + 30               # 오른쪽 패널 (원본 썸네일 + 상태)
+SIDE_W = 300
+RUBRIC_Y = TILE_Y + TILE + 12
+WIN_W, WIN_H = SIDE_X + SIDE_W + 10, RUBRIC_Y + 4 * 24 + 14
+BG = 30
+JUDGE_COL = {"1": (80, 200, 80), "2": (0, 165, 255), "3": (60, 60, 235), "x": (190, 190, 190)}   # BGR
 NAMES = {"1": "미숙", "2": "부분숙", "3": "완숙", "x": "판단 불가"}
 RUBRIC = [
     "익은 색 = 빨강 · 주황 · 분홍(옅은 분홍 · 살구빛 포함)    안 익은 색 = 흰색 · 크림 · 연노랑 · 노랑 · 연두 · 초록",
@@ -84,14 +92,16 @@ def tiles(img, mask, contour_right=True):
         cv2.drawContours(right, cs, -1, (255, 255, 0), 1, cv2.LINE_AA)
     out = []
     for t in (dim, right):
-        c = np.full((TILE, TILE, 3), 40, np.uint8)
+        c = np.full((TILE, TILE, 3), BG, np.uint8)
         y0, x0 = (TILE - t.shape[0]) // 2, (TILE - t.shape[1]) // 2
         c[y0:y0 + t.shape[0], x0:x0 + t.shape[1]] = t
         out.append(c)
-    return out
+    return out[0], out[1], (a, b, min(img.shape[1], cx + s), min(img.shape[0], cy + s))
 
 
 def render(item, idx, n, done, cache, contour_right, msg):
+    """K0 라벨러(tools/k0_labeler.py)와 같은 스타일: 어두운 배경, 흰 진행 줄 + 노란 키 안내 + 진행 막대, 오른쪽 썸네일 패널.
+    파일 이름·딸기 번호는 보여 주지 않는다 (반복 표본을 알아보지 않도록)."""
     key = item["image_path"]
     if key not in cache:
         cache.clear()
@@ -99,24 +109,55 @@ def render(item, idx, n, done, cache, contour_right, msg):
         lab = cv2.imread(str(DATA / "test" / "label" / name), cv2.IMREAD_UNCHANGED)
         cache[key] = (cv2.imread(str(ROOT / key)), lab[..., 0] if lab.ndim == 3 else lab)
     img, lab = cache[key]
-    left, right = tiles(img, lab == int(item["instance_id"]), contour_right)
-    canvas = np.full((WIN_H, WIN_W, 3), 250, np.uint8)
-    canvas[60:60 + TILE, 10:10 + TILE] = left
-    canvas[60:60 + TILE, 20 + TILE:20 + 2 * TILE] = right
+    mask = lab == int(item["instance_id"])
+    left, right, (cx0, cy0, cx1, cy1) = tiles(img, mask, contour_right)
+    canvas = np.full((WIN_H, WIN_W, 3), BG, np.uint8)
+    canvas[TILE_Y:TILE_Y + TILE, 10:10 + TILE] = left
+    canvas[TILE_Y:TILE_Y + TILE, 20 + TILE:20 + 2 * TILE] = right
+
+    # 진행 막대
     n_done = len(done)
+    pct = 100 * n_done / max(1, n)
+    bar_w = WIN_W - 20
+    cv2.rectangle(canvas, (10, 64), (10 + bar_w, 72), (70, 70, 70), -1)
+    cv2.rectangle(canvas, (10, 64), (10 + int(bar_w * pct / 100), 72), (80, 200, 80), -1)
+
+    # 오른쪽: 원본 썸네일 + 지금 보는 범위(흰 박스) + 딸기(노란 박스)
+    H, W = lab.shape
+    ts = SIDE_W / W
+    thumb = cv2.resize(img, (SIDE_W, int(H * ts)), interpolation=cv2.INTER_AREA)
+    ys, xs = np.nonzero(mask)
+    cv2.rectangle(thumb, (int(cx0 * ts), int(cy0 * ts)), (int(cx1 * ts), int(cy1 * ts)), (255, 255, 255), 1)
+    cv2.rectangle(thumb, (int(xs.min() * ts) - 3, int(ys.min() * ts) - 3), (int(xs.max() * ts) + 3, int(ys.max() * ts) + 3),
+                  (0, 255, 255), 2)
+    ty = HEADER_H + 10
+    canvas[ty:ty + thumb.shape[0], SIDE_X:SIDE_X + SIDE_W] = thumb
+
     prev = done.get(int(item["order"]), {}).get("human")
-    txt = [(f"[{idx + 1}/{n}]  판정 완료 {n_done}/{n}", (12, 8), 22, (30, 30, 30)),
-           ("1 미숙   2 부분숙   3 완숙   x 판단 불가   |   b 이전   n 다음   c 윤곽   q 종료", (330, 12), 18, (90, 90, 90)),
-           ("판정 대상 (마스크 밖은 어둡게)", (12, 36), 16, (90, 90, 90)),
-           ("원래 사진 (주변 맥락)", (22 + TILE, 36), 16, (90, 90, 90))]
-    if prev:
-        txt.append((f"이미 판정함: {NAMES[prev]}  (다시 누르면 바뀜)", (2 * TILE - 330, 36), 16, (0, 120, 0)))
-    y = 70 + TILE
+    iy = ty + thumb.shape[0] + 14
+    txt = [
+        (f"[{idx + 1}/{n}]   판정 완료 {n_done}/{n}   (전체 {pct:.1f}%)", (12, 4), 22, (255, 255, 255)),
+        ("1 = 미숙   2 = 부분숙   3 = 완숙   x = 판단 불가   (누르면 저장·다음)      "
+         "b = 이전   n = 다음   c = 오른쪽 윤곽   q = 종료", (12, 34), 17, (0, 220, 255)),
+        ("판정 대상 — 마스크 밖은 어둡게", (12, HEADER_H), 16, (160, 160, 160)),
+        ("원래 사진 — 주변 맥락", (22 + TILE, HEADER_H), 16, (160, 160, 160)),
+        ("노란 박스 = 판정할 딸기", (SIDE_X, iy), 18, (255, 255, 255)),
+        ("판정: " + (NAMES[prev] if prev else "(키 입력)"), (SIDE_X, iy + 36), 24,
+         JUDGE_COL[prev] if prev else (180, 180, 180)),
+        ("저장됨 (다시 누르면 바뀜)" if prev else "저장 안 됨", (SIDE_X, iy + 72), 18,
+         (150, 230, 150) if prev else (150, 150, 150)),
+        ("1 미숙   30% 미만", (SIDE_X, iy + 112), 17, JUDGE_COL["1"]),
+        ("2 부분숙  30~80%", (SIDE_X, iy + 136), 17, JUDGE_COL["2"]),
+        ("3 완숙   80% 이상", (SIDE_X, iy + 160), 17, JUDGE_COL["3"]),
+        ("x 판단 불가", (SIDE_X, iy + 184), 17, JUDGE_COL["x"]),
+        ("(보이는 과실 중 익은 색 비율)", (SIDE_X, iy + 210), 15, (160, 160, 160)),
+    ]
+    y = RUBRIC_Y
     for line in RUBRIC:
-        txt.append((line, (12, y), 16, (40, 40, 40)))
-        y += 26
+        txt.append((line, (12, y), 16, (175, 175, 175)))
+        y += 24
     if msg:
-        txt.append((msg, (12, y + 8), 18, (0, 0, 200)))
+        txt.append((msg, (SIDE_X, iy + 246), 18, (120, 220, 255)))
     return put_texts(canvas, txt)
 
 
