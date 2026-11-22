@@ -1,0 +1,90 @@
+{
+  "split": "test",
+  "images": 200,
+  "수확_결정": {
+    "n": 76,
+    "gt_ripe": 74,
+    "gt_ripe_stem_visible": 62,
+    "gt_ripe_stem_ambiguous": 5,
+    "gt_ripe_stem_hidden_위험": 7,
+    "gt_ripe_no_stem_label": 0,
+    "early_일찍땀": {
+      "partial": 2,
+      "unripe": 0
+    },
+    "gt_other": {},
+    "false_detection_헛검출": 0,
+    "precision_완숙": 0.9737
+  },
+  "수확_성공": {
+    "n": 58,
+    "rate_of_harvest": 0.7632,
+    "within_0_1": 48
+  },
+  "수확_재현율_완숙_과경보임": {
+    "n": 82,
+    "harvested": 62,
+    "recall": 0.7561,
+    "decisions": {
+      "harvest": 62,
+      "hold/stem_hidden": 12,
+      "wait": 8
+    }
+  },
+  "K0_오차_수확한_완숙_과경보임": {
+    "n": 62,
+    "mean": 0.07931774193548388,
+    "median": 0.06525,
+    "pck10": 0.7741935483870968,
+    "pck20": 0.9354838709677419
+  },
+  "정답완숙_결정분포": {
+    "stem_v=2": {
+      "harvest": 62,
+      "hold/stem_hidden": 12,
+      "wait": 8
+    },
+    "stem_v=1": {
+      "harvest": 5,
+      "hold/stem_hidden": 8
+    },
+    "stem_v=0": {
+      "hold/stem_hidden": 64,
+      "hold/ripeness_too_small": 1,
+      "hold/ripeness_dark_brown": 5,
+      "wait": 6,
+      "harvest": 7,
+      "missed": 5
+    },
+    "stem_v=-1": {
+      "wait": 12,
+      "missed": 1,
+      "hold/ripeness_dark_brown": 2,
+      "hold/stem_hidden": 1
+    }
+  },
+  "정답완숙_전체": {
+    "n": 199,
+    "decisions": {
+      "hold/stem_hidden": 85,
+      "harvest": 74,
+      "wait": 26,
+      "hold/ripeness_too_small": 1,
+      "hold/ripeness_dark_brown": 7,
+      "missed": 6
+    }
+  },
+  "헛검출_결정": {
+    "wait": 18,
+    "hold": 14
+  },
+  "_설정": {
+    "conf_min": 0.37,
+    "k0_thr": 0.92,
+    "a_weights": "runs/segment/strawdi_y11s_restore/weights/best.pt",
+    "crop_box": "모듈 A 마스크 박스",
+    "gt_ripeness": "Claude 판정(test) / 절단점 라벨러 판정(val)",
+    "run_at": "2026-11-22T22:36:59",
+    "git": "a87152a0"
+  }
+}

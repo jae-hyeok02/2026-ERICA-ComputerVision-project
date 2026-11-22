@@ -1,0 +1,104 @@
+{
+  "split": "val",
+  "images": 33,
+  "수확_결정": {
+    "n": 19,
+    "gt_ripe": 19,
+    "gt_ripe_stem_visible": 16,
+    "gt_ripe_stem_ambiguous": 2,
+    "gt_ripe_stem_hidden_위험": 1,
+    "gt_ripe_no_stem_label": 0,
+    "early_일찍땀": {
+      "not_ripe": 0,
+      "weak_neg": 0
+    },
+    "gt_other": {},
+    "false_detection_헛검출": 0,
+    "precision_완숙": 1.0
+  },
+  "수확_성공": {
+    "n": 14,
+    "rate_of_harvest": 0.7368,
+    "within_0_1": 8
+  },
+  "수확_재현율_완숙_과경보임": {
+    "n": 22,
+    "harvested": 16,
+    "recall": 0.7273,
+    "decisions": {
+      "harvest": 16,
+      "wait": 3,
+      "hold/stem_hidden": 3
+    }
+  },
+  "K0_오차_수확한_완숙_과경보임": {
+    "n": 16,
+    "mean": 0.10038749999999999,
+    "median": 0.0819,
+    "pck10": 0.5,
+    "pck20": 0.875
+  },
+  "정답완숙_결정분포": {
+    "stem_v=2": {
+      "harvest": 16,
+      "wait": 3,
+      "hold/stem_hidden": 3
+    },
+    "stem_v=1": {
+      "harvest": 2,
+      "hold/stem_hidden": 1
+    },
+    "stem_v=0": {
+      "hold/stem_hidden": 17,
+      "wait": 3,
+      "harvest": 1,
+      "hold/ripeness_too_small": 1,
+      "hold/ripeness_dark_brown": 1
+    }
+  },
+  "정답완숙_전체": {
+    "n": 48,
+    "decisions": {
+      "hold/stem_hidden": 21,
+      "harvest": 19,
+      "wait": 6,
+      "hold/ripeness_too_small": 1,
+      "hold/ripeness_dark_brown": 1
+    }
+  },
+  "헛검출_결정": {
+    "hold": 3,
+    "wait": 1
+  },
+  "C_A박스크롭_확인": {
+    "n": 48,
+    "k0_visible": {
+      "n": 22,
+      "mean": 0.13074936379085889,
+      "median": 0.11210091039538383,
+      "pck10": 0.4090909090909091,
+      "pck20": 0.7272727272727273
+    },
+    "hidden_at_thr": {
+      "n": 48,
+      "n_hidden": 23,
+      "t": 0.92,
+      "f1": 0.8979591836734695,
+      "precision": 0.8461538461538461,
+      "recall": 0.9565217391304348,
+      "tp": 22,
+      "fp": 4,
+      "fn": 1
+    },
+    "note": "비교: 모듈 C 2단계(k0_v2 박스) 검증값 K0 보임 중앙값 0.104, PCK@0.1 50.0%, 안 보임 F1 0.889 (46개)"
+  },
+  "_설정": {
+    "conf_min": 0.37,
+    "k0_thr": 0.92,
+    "a_weights": "runs/segment/strawdi_y11s_restore/weights/best.pt",
+    "crop_box": "모듈 A 마스크 박스",
+    "gt_ripeness": "Claude 판정(test) / 절단점 라벨러 판정(val)",
+    "run_at": "2026-11-22T22:36:03",
+    "git": "a87152a0"
+  }
+}

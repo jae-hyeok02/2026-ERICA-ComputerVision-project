@@ -40,7 +40,9 @@
 - 모듈 C 최종: **2단계** — k0_v2(전체 사진 pose, 딸기 검출) → 박스 위쪽 정사각형 크롭 384px → **k0crop_v1**(크롭 pose)로 K0·K1.
   안 보임 = 크롭 pose K0 신뢰도 < 0.92. `results/week12/c_train/final_model.json`, 근거 `results/week12/c_train/stage2/summary.md`
   (크롭 `tools/make_k0_crops.py`, 학습 `tools/train_stage2.py`, 평가 `eval/val_c_stage2.py` → `eval/stage2_report.py`).
-  이전 최종 k0_v2 단독(임계값 0.76)은 `final_model_history.json`. 단일 모델 비교는 `eval/compare_c.py`
+  이전 최종 k0_v2 단독(임계값 0.76)은 `final_model_history.json`. 단일 모델 비교는 `eval/compare_c.py`.
+  **테스트 최종 채점 완료(2026-11-22, 1회)**: `eval/test_c.py` → `results/week12/c_test/summary.md`
+  (2단계 K0 보임 중앙값 0.069·PCK@0.1 66.7%, 안 보임 F1 0.843). 이 결과로 모델·임계값을 고치지 않는다
 - 모듈 B: `modules/b_ripeness.py` (30/80% 유지, 익은 색 = 빨강 H≤15·≥160 + 주황 H16~20 + 옅은 분홍 S60~89, 어두운 갈색은 판단 불가).
   학습셋 절단점 라벨(완숙/x)로만 맞춤 → `eval/val_b.py`, `results/week12/b_train/summary.md`.
   11주차 규칙(빨강 H≤10·≥160 + 주황 H11~22, S≥80)은 비교 행으로만 둔다.
@@ -48,6 +50,9 @@
   이 결과로 규칙을 고치지 않는다. 고치려면 학습셋으로 확인하고 새 사진으로 평가
 - A→B 거르기: `modules/gate.py` (신뢰도·모양 → 버림. 가림 보류는 합성 실험 결과로 기본 꺼짐). 신뢰도 기준 **0.37**
   (`eval/tune_gate.py`, 검증셋에서 완숙 108/108 유지 + F1 최대 → `results/week12/gate/conf_threshold.json`, `summary.md`)
+- 모듈 E 수확/보류: `modules/e_harvest.py` (A → 거르기 → B → 완숙만 C → 수확/보류/기다림/무시). 새 기준값 없음.
+  C 크롭은 A 마스크 박스로 함(검증셋에서 k0_v2 박스와 차이 작음). 평가 `eval/eval_e.py`(검증 33장 = 절단점 라벨한 사진만),
+  테스트 1회 완료 `--final-test` → `results/week12/e_harvest/summary.md` (수확 정밀도 97.4%, 수확 성공 58/76). 영상 통합은 아직
 - 각도·가림: 영상에서는 추적 ID별 익은 색 비율 중앙값 (`modules/view_fusion.py`, 5장 미만 '불확실'). 가시율 추정 `modules/d_visibility.py`는
   오차가 커서(0.12) 판정에 안 씀. 근거 `eval/sim_occlusion.py` → `results/week12/d_view/summary.md`, 방법론 `docs/view_occlusion_method.md`
 
@@ -61,4 +66,8 @@
   - **테스트셋 정답이다.** 규칙 고르기·임계값 정하기에 쓰지 않는다. 채점은 `eval/test_b.py --final-test`로 최종 1회만
     (결과 `results/week12/b_test/`, metrics.json 이 있으면 다시 안 돌아감 — 2026-11-22 채점 끝남)
   - 11주차는 이 test 셋을 11주차 규칙 채점에 이미 썼다 (정답 마스크 기준 정확도 95.1%, 완숙 재현율 86.4%)
+  - 사람 검수(블라인드, 정답·점수는 고치지 않고 일치율만 보고): 표본 `tools/make_ripeness_review_sample.py` → `labels/ripeness_review_sample.csv`
+    (A 단계별 무작위 90 · B 규칙/Claude 엇갈림+경계 60 · C 판단 불가 6 · D 반복 10, 화면 151개, 시드 2026),
+    검수 `tools/ripeness_reviewer.py --reviewer <이름>` → `labels/ripeness_review_<이름>.csv`,
+    집계 `tools/ripeness_review_summary.py` → `results/week12/ripeness_review/summary.md`. Claude 가 대신 검수하지 않는다 (같은 AI 라 검수가 아님)
 - 아직 없는 것: 숙도 정답 학습·검증셋분. 필요하면 새로 만든다
