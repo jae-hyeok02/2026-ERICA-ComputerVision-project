@@ -1,0 +1,273 @@
+"""13주차 모듈 D 발표(10분)용 그림 — 슬라이드 제목은 덱이 달고, 그림은 증거만 담는다(제목 없음, 큰 글씨, 같은 색 약속).
+
+  python eval/w13_fig_d_slides.py      # → results/week13/d_slides/*.png
+
+색 약속(모든 그림 같음): 12주차 볼록 껍질 타원 = 파랑, 13주차 한쪽 벌점 타원 = 주황, 13주차 딸기 모양 = 청록, 복원 안 함 = 회색.
+수치 출처: results/week12/d_view/flip_by_visibility.csv, results/week13/d_amodal/{metrics,ci,value,net}.json
+"""
+import csv
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+
+import w13_figs as F
+from w13_figs import BLUE, GRID, INK, MUTE, ORANGE, ROOT, TEAL
+
+OUT = ROOT / "results" / "week13" / "d_slides"
+GRAY = "#9a9d8f"
+COL = {"none": GRAY, "hull12": BLUE, "ellipse13": ORANGE, "shape13": TEAL}
+KO = {"none": "복원 안 함", "hull12": "12주차 볼록 껍질 타원", "ellipse13": "13주차 한쪽 벌점 타원", "shape13": "13주차 딸기 모양"}
+DM = ROOT / "results" / "week13" / "d_amodal"
+plt.rcParams.update({"font.size": 22})
+
+
+def fig(w=16, h=9):
+    return plt.figure(figsize=(w, h), dpi=120)
+
+
+def save(f, name):
+    OUT.mkdir(parents=True, exist_ok=True)
+    f.savefig(OUT / name)
+    plt.close(f)
+    print("->", OUT / name)
+
+
+def why():
+    rows = [r for r in csv.DictReader(open(ROOT / "results" / "week12" / "d_view" / "flip_by_visibility.csv", encoding="utf-8")) if r["split"] == "train"]
+    pct = lambda s: 100 * int(s.split("/")[0]) / max(int(s.split("/")[1]), 1)  # noqa: E731
+    lab = [("안 가림" if r["true_vis"].startswith("1.00") else "~".join(f"{round(100 * float(t))}" for t in r["true_vis"].split("-")) + "%") for r in rows]
+    miss = [pct(r["ripe_to_not"]) for r in rows]
+    false = [pct(r["not_ripe_to_ripe"]) for r in rows]
+    f = fig()
+    ax = f.add_axes([0.08, 0.16, 0.88, 0.72])
+    x = np.arange(len(lab))
+    ax.bar(x - 0.2, miss, 0.38, color=ORANGE, label="완숙인데 '아직'이라 함 (놓침)", zorder=3)
+    ax.bar(x + 0.2, false, 0.38, color=BLUE, label="덜 익었는데 '완숙'이라 함 (잘못 땀)", zorder=3)
+    for xi, a, b in zip(x, miss, false):
+        ax.text(xi - 0.2, a + 0.4, f"{a:.0f}%", ha="center", fontsize=22, color=INK)
+        ax.text(xi + 0.2, b + 0.4, f"{b:.0f}%", ha="center", fontsize=22, color=INK)
+    ax.set_xticks(x, lab, fontsize=24, color=INK)
+    ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=22)
+    ax.set_ylabel("숙도 판정이 바뀐 비율", fontsize=22)
+    ax.set_ylim(0, 19)
+    ax.yaxis.grid(True, color=GRID, zorder=0)
+    ax.tick_params(length=0)
+    ax.legend(loc="upper right", frameon=False, fontsize=22)
+    f.text(0.08, 0.04, "12주차 합성 실험(학습 사진): 안 가린 딸기의 판정을 기준으로, 일부러 가렸을 때 판정이 바뀐 비율", fontsize=17, color=MUTE)
+    save(f, "01_why.png")
+
+
+def method():
+    import w13_amodal as W
+    par = W.to_np(json.loads((DM / "params.json").read_text(encoding="utf-8")))
+    base = W.full_berries("val")
+    S = W.make_samples(base, 200, per=6)
+    cand = []
+    for i, s in enumerate(S):
+        if s["kind"] == "leaf" and 0.45 <= s["tv"] < 0.65:
+            full = base[s["bi"]]["mask"]
+            io = {m: (W.restore(m, s["vis"], par) & full).sum() / (W.restore(m, s["vis"], par) | full).sum() for m in ("hull12", "shape13")}
+            cand.append((io["shape13"] - io["hull12"], i))
+    cand.sort()
+    _, i = cand[len(cand) // 2]                    # 고르는 규칙 고정: 잎 가림·보이는 비율 45~65% 중 개선폭이 중앙값인 예
+    s = S[i]
+    b = base[s["bi"]]
+    full, vis = b["mask"], s["vis"]
+    img = cv2.cvtColor(cv2.imread(str(ROOT / b["image"])), cv2.COLOR_BGR2RGB)
+    H, Wd = full.shape
+    canvas = np.zeros((H, Wd, 3), np.uint8)
+    y0, x0 = b["y0"], b["x0"]
+    ys, ye, xs, xe = max(y0, 0), min(y0 + H, img.shape[0]), max(x0, 0), min(x0 + Wd, img.shape[1])
+    canvas[ys - y0:ye - y0, xs - x0:xe - x0] = img[ys:ye, xs:xe]
+    occ = full & ~vis
+    base_img = canvas.copy()
+    base_img[occ] = (0.35 * base_img[occ] + 0.65 * np.array([120, 140, 110])).astype(np.uint8)   # 합성 가림(회녹색)
+    yy, xx = np.nonzero(full)
+    m = int(0.35 * max(np.ptp(yy), np.ptp(xx)))
+    cy0, cy1, cx0, cx1 = max(yy.min() - m, 0), min(yy.max() + m, H), max(xx.min() - m, 0), min(xx.max() + m, Wd)
+    panels = [("가린 딸기 (회녹색 = 합성 가림)", None)] + [(KO[k], k) for k in ("hull12", "ellipse13", "shape13")]
+    f = fig()
+    for q, (t, k) in enumerate(panels):
+        ax = f.add_axes([0.02 + q * 0.245, 0.17, 0.225, 0.7])
+        im = base_img.copy()
+        if k is None:
+            F.outline(im, vis, (255, 255, 255), 3)
+        else:
+            r = W.restore(k, vis, par)
+            F.outline(im, full, (255, 255, 255), 3, dash=True)
+            F.outline(im, r, F.rgb(COL[k]), 5)
+            iou = (r & full).sum() / (r | full).sum()
+            ax.text(0.5, -0.07, f"IoU {iou:.2f}", transform=ax.transAxes, ha="center", va="top", fontsize=30, fontweight="bold", color=COL[k])
+        ax.imshow(im[cy0:cy1, cx0:cx1], interpolation="bicubic")
+        ax.axis("off")
+        ax.set_title(t, fontsize=21, color=INK, fontweight="bold", pad=10)
+    f.text(0.02, 0.03, "흰 점선 = 원래(정답) 모양 · 색 선 = 각 방법이 되살린 모양 · 예시 고르는 규칙: 잎 가림·보이는 비율 45~65% 중 개선폭이 중앙값인 딸기",
+           fontsize=16, color=MUTE)
+    save(f, "02_method.png")
+
+
+def prior():
+    p = json.loads((DM / "params.json").read_text(encoding="utf-8"))
+    pr = p["prof"]
+    mean, modes, sd = np.array(pr["mean"]), np.array(pr["modes"]), np.array(pr["sd"])
+    g = np.linspace(0, 2 * np.pi, len(mean), endpoint=False)
+    bscale = np.exp(p["asp_mu"])
+
+    def xy(r):
+        u, v = r * np.cos(g), r * np.sin(g) * bscale
+        return np.r_[u, u[:1]], -np.r_[v, v[:1]]          # 끝(좁은 쪽)이 아래로
+    f = fig()
+    ax = f.add_axes([0.03, 0.08, 0.42, 0.84])
+    t = np.linspace(0, 2 * np.pi, 200)
+    ax.plot(np.cos(t), np.sin(t) * bscale, color=BLUE, lw=4, ls=(0, (6, 4)), label="타원")
+    x, y = xy(mean)
+    ax.fill(x, y, color=TEAL, alpha=0.25)
+    ax.plot(x, y, color=TEAL, lw=5, label="딸기 1,005개 평균 윤곽")
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.06), frameon=False, fontsize=22, ncol=2)
+    f.text(0.24, 0.035, "끝이 좁은 원뿔꼴 → 타원으로는 끝과 어깨가 안 맞는다", ha="center", fontsize=21, color=INK)
+    for j in range(2):
+        ax2 = f.add_axes([0.5 + j * 0.25, 0.2, 0.22, 0.62])
+        for k, c in ((-2, MUTE), (0, TEAL), (2, ORANGE)):
+            x, y = xy(mean + k * sd[j] * modes[j])
+            ax2.plot(x, y, color=c, lw=4 if k == 0 else 3)
+        ax2.set_aspect("equal")
+        ax2.axis("off")
+        f.text(0.61 + j * 0.25, 0.86, f"주성분 {j + 1}: {'길이·폭 비율' if j == 0 else '끝 뾰족함'}", fontsize=22, color=INK, ha="center", fontweight="bold")
+    f.text(0.5, 0.1, "회색·주황 = 평균에서 ±2 표준편차 · 주성분 4개로 딸기마다 모양을 맞춘다", fontsize=17, color=MUTE)
+    save(f, "03_prior.png")
+
+
+def result():
+    M = json.loads((DM / "metrics.json").read_text(encoding="utf-8"))["val"]["methods"]
+    C = json.loads((DM / "ci.json").read_text(encoding="utf-8"))["pairs"]
+    ms = ["none", "hull12", "ellipse13", "shape13"]
+    cols = [("모양 IoU (클수록 좋음)", "iou", "{:.3f}", 1.0), ("가시율 오차 (작을수록 좋음)", "vis_mae", "{:.3f}", 0.32), ("길이 오차 (작을수록 좋음)", "dlen", "{:.1%}", 0.105)]
+    f = fig()
+    for j, (t, k, fm, top) in enumerate(cols):
+        ax = f.add_axes([0.05 + j * 0.325, 0.2, 0.27, 0.62])
+        v = [M[m][k] for m in ms]
+        ax.bar(range(4), v, 0.66, color=[COL[m] for m in ms], zorder=3)
+        for x, y in enumerate(v):
+            ax.text(x, y + top * 0.015, fm.format(y), ha="center", fontsize=22, color=INK, fontweight="bold" if ms[x] == "shape13" else "normal")
+        ax.set_ylim(0, top * 1.12)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["left"].set_visible(False)
+        ax.set_title(t, fontsize=23, color=INK, fontweight="bold", loc="left", pad=12)
+    xs = [0.05, 0.22, 0.48, 0.74]
+    for q, m in enumerate(ms):
+        f.add_artist(plt.Rectangle((xs[q], 0.1), 0.018, 0.035, color=COL[m], transform=f.transFigure))
+        f.text(xs[q] + 0.025, 0.117, KO[m], fontsize=19, color=INK, va="center")
+    c = C["shape13-hull12@0.25-0.98"]
+    f.text(0.05, 0.03, f"검증 사진 95개 × 가림 18가지 = 1,710번 · 딸기 모양이 12주차보다 IoU {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f}) · 정답: 원래 마스크를 잘라 만든 합성 가림",
+           fontsize=16, color=MUTE)
+    save(f, "04_result.png")
+
+
+def bins():
+    M = json.loads((DM / "metrics.json").read_text(encoding="utf-8"))["val"]["methods"]
+    C = json.loads((DM / "ci.json").read_text(encoding="utf-8"))["pairs"]
+    ms = ["none", "hull12", "ellipse13", "shape13"]
+    lab = ["25~50%", "50~70%", "70~85%", "85~98%"]
+    f = fig()
+    ax = f.add_axes([0.08, 0.18, 0.62, 0.72])
+    for m in ms:
+        y = [b["iou"] for b in M[m]["bins"]]
+        ax.plot(range(4), y, "-o", color=COL[m], lw=5 if m == "shape13" else 3.5, ms=13, zorder=3, label=KO[m])
+    ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False, fontsize=21, labelcolor=INK)
+    c = C["shape13-hull12@0.25-0.5"]
+    y0, y1 = M["hull12"]["bins"][0]["iou"], M["shape13"]["bins"][0]["iou"]
+    ax.annotate("", xy=(0, y1), xytext=(0, y0), arrowprops=dict(arrowstyle="<->", color=INK, lw=2.5))
+    ax.text(0.1, y0 - 0.05, f"딸기 모양이 12주차보다 +{c['diff']:.3f}\n(95% +{c['ci'][0]:.3f} ~ +{c['ci'][1]:.3f})", va="top", fontsize=20, color=INK,
+            bbox=dict(facecolor=F.BG, edgecolor="none", pad=4), zorder=5)
+    ax.set_xticks(range(4), lab, fontsize=23, color=INK)
+    ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=22)
+    ax.set_ylabel("모양 IoU", fontsize=22)
+    ax.set_ylim(0.38, 0.97)
+    ax.set_xlim(-0.3, 3.1)
+    ax.yaxis.grid(True, color=GRID, zorder=0)
+    ax.tick_params(length=0)
+    e = C["ellipse13-hull12@0.25-0.5"]
+    e2 = C["ellipse13-hull12@0.85-0.98"]
+    f.text(0.08, 0.05, f"많이 가릴수록 차이가 커진다 · 한쪽 벌점 타원은 많이 가린 경우만 낫다(25~50% {e['diff']:+.3f}, 85~98% {e2['diff']:+.3f}) · 검증 1,710번",
+           fontsize=16, color=MUTE)
+    save(f, "05_bins.png")
+
+
+def real():
+    import w13_amodal as W
+    par = W.to_np(json.loads((DM / "params.json").read_text(encoding="utf-8")))
+    items = []
+    for ip in W.images("val"):
+        lab = cv2.imread(str(W.CLEAN / "val" / "label" / Path(ip).name), cv2.IMREAD_UNCHANGED)
+        for i in np.unique(lab):
+            if i == 0:
+                continue
+            m = lab == i
+            ys, xs = np.nonzero(m)
+            if len(xs) < 3500 or xs.min() < 60 or ys.min() < 60 or xs.max() > lab.shape[1] - 60 or ys.max() > lab.shape[0] - 60:
+                continue
+            cs, _ = cv2.findContours(m.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            sol = len(xs) / max(cv2.contourArea(cv2.convexHull(np.vstack(cs))), 1)
+            if 0.55 < sol < 0.86:
+                items.append((sol, ip, int(i)))
+    items.sort()
+    sel = items[:: max(1, len(items) // 8)][:8][::2]          # w13_figs 의 8개 중 하나 건너 4개 (고르는 규칙 고정)
+    f = fig()
+    for q, (sol, ip, i) in enumerate(sel):
+        img = cv2.cvtColor(cv2.imread(str(ROOT / ip)), cv2.COLOR_BGR2RGB)
+        m = cv2.imread(str(W.CLEAN / "val" / "label" / Path(ip).name), cv2.IMREAD_UNCHANGED) == i
+        im = img.copy()
+        F.outline(im, W.restore("hull12", m), F.rgb(BLUE), 3)
+        F.outline(im, W.restore("shape13", m, par), F.rgb(TEAL), 4)
+        F.outline(im, m, (255, 255, 255), 2)
+        ys, xs = np.nonzero(W.restore("shape13", m, par) | m)
+        s = int(max(np.ptp(ys), np.ptp(xs)) * 0.62)
+        cy, cx = (ys.min() + ys.max()) // 2, (xs.min() + xs.max()) // 2
+        crop = im[max(cy - s, 0):cy + s, max(cx - s, 0):cx + s]
+        ax = f.add_axes([0.02 + q * 0.245, 0.14, 0.23, 0.78])
+        ax.imshow(crop, interpolation="bicubic")
+        ax.axis("off")
+    f.text(0.02, 0.05, "흰 선 = 보이는 딸기 · 파랑 = 12주차 타원 · 청록 = 13주차 딸기 모양 · 검증 사진, 가린 정도 순으로 고르게 뽑음 · 정답 없음(눈으로 확인)", fontsize=17, color=MUTE)
+    save(f, "06_real.png")
+
+
+def value():
+    p = DM / "value.json"
+    if not p.exists():
+        return
+    V = json.loads(p.read_text(encoding="utf-8"))["train"]
+    S = V["strategies"]
+    rows = [("median_all", "지금: 모든 프레임 중앙값", GRAY), ("max_est_hull12", "12주차 D로 가장 잘 보이는 1장", BLUE),
+            ("max_est_shape13", "13주차 D로 가장 잘 보이는 1장", TEAL), ("max_true_vis", "(상한) 정답 가시율로 고른 1장", MUTE)]
+    f = fig()
+    for j, (k, t) in enumerate((("false_ripe_n", "덜 익은 딸기를 '완숙'이라 함 (개)"), ("miss", "완숙을 놓침 (개)"))):
+        ax = f.add_axes([0.33 + j * 0.35, 0.2, 0.27, 0.62])
+        v = [S[r[0]][k] if k != "miss" else S[r[0]]["n_pos"] - S[r[0]]["ripe_hit_n"] for r in rows]
+        ax.barh(range(4)[::-1], v, 0.62, color=[r[2] for r in rows], zorder=3)
+        for y, x in zip(range(4)[::-1], v):
+            ax.text(x, y, f" {x}", va="center", fontsize=22, color=INK)
+        ax.set_yticks(range(4)[::-1], [r[1] for r in rows] if j == 0 else [""] * 4, fontsize=20, color=INK)
+        ax.tick_params(length=0)
+        ax.set_title(t, fontsize=22, color=INK, fontweight="bold", loc="left", pad=10)
+        ax.xaxis.grid(True, color=GRID, zorder=0)
+        ax.set_xlim(0, 19)
+    n = S["median_all"]
+    d = V["vs_median_all"]["max_est_shape13"]
+    h = V["vs_median_all"]["max_est_hull12"]
+    f.text(0.03, 0.075, f"12주차 여러 프레임 합성 실험과 같은 방식 · 딸기마다 8프레임 · 학습 사진 완숙 {n['n_pos']}개 · 덜 익음 {n['n_neg']:,}개", fontsize=16, color=MUTE)
+    f.text(0.03, 0.03, f"지금 방식과 J 차이: 12주차 D {h['diff']:+.3f} (95% {h['ci'][0]:+.3f} ~ {h['ci'][1]:+.3f}) · 13주차 D {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f})",
+           fontsize=16, color=MUTE)
+    save(f, "07_value.png")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real", "value"]):
+        globals()[fn]()

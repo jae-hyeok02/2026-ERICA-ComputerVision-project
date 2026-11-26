@@ -249,6 +249,32 @@ def main(what):
                 q = M[split]["methods"][m]
                 print(split, m, {k: round(q[k], 3) for k in ("iou", "hid", "dlen", "vis_mae", "iou_full", "ms")}, [round(b["iou"], 3) for b in q["bins"]], flush=True)
         (OUT / "metrics.json").write_text(json.dumps(M, ensure_ascii=False, indent=1), encoding="utf-8")
+    elif what == "ci":
+        # 검증셋 같은 표본(시드 200)에서 방법끼리 짝지은 차이 — 딸기 단위 부트스트랩 2,000번 95%
+        par = to_np(json.loads((OUT / "params.json").read_text(encoding="utf-8")))
+        base = full_berries("val")
+        S = make_samples(base, 200, per=6)
+        meths = ["none", "hull12", "ellipse13", "shape13"]
+        with ProcessPoolExecutor(4) as ex:
+            rs = run_all(S, base, meths, par, ex)
+        occ = [i for i, s in enumerate(S) if s["kind"] != "full"]
+        groups = defaultdict(list)
+        for i in occ:
+            groups[S[i]["bi"]].append(i)
+        keys = sorted(groups)
+        rng = np.random.default_rng(0)
+        boots = [np.concatenate([groups[keys[j]] for j in rng.integers(len(keys), size=len(keys))]) for _ in range(2000)]
+        I = {m: np.array([r["iou"] for r in rs[m]]) for m in meths}
+        C = {}
+        for a, b in (("shape13", "hull12"), ("ellipse13", "hull12"), ("shape13", "ellipse13"), ("hull12", "none")):
+            for lo, hi in [(0.25, 0.98)] + BINS:
+                q = np.array([i for i in occ if lo <= S[i]["tv"] < hi])
+                d = [float(I[a][bq[np.isin(bq, q)]].mean() - I[b][bq[np.isin(bq, q)]].mean()) for bq in boots]
+                C[f"{a}-{b}@{lo}-{hi}"] = dict(n=len(q), diff=float(I[a][q].mean() - I[b][q].mean()), ci=[float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))])
+        (OUT / "ci.json").write_text(json.dumps(dict(n_berries=len(base), n_occluded=len(occ), means={m: float(I[m][occ].mean()) for m in meths}, pairs=C),
+                                                ensure_ascii=False, indent=1), encoding="utf-8")
+        for k, v in C.items():
+            print(k, v["n"], round(v["diff"], 3), [round(x, 3) for x in v["ci"]])
 
 
 if __name__ == "__main__":
