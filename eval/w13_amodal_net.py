@@ -1,6 +1,7 @@
 """13주차 모듈 D 다음 후보 — 보이는 마스크를 넣으면 전체 모양을 내는 작은 U-Net. 지금 방법(딸기 모양 사전, shape13)과 같은 시험으로 비교한다.
 
-  python eval/w13_amodal_net.py      # → results/week13/d_amodal/net.json (가중치는 runs/w13_amodal_net/, git 제외)
+  python eval/w13_amodal_net.py          # → results/week13/d_amodal/net.json (가중치는 runs/w13_amodal_net/, git 제외)
+  python eval/w13_amodal_net.py rescore  # 저장된 가중치로 채점만 다시
 
 결과를 보기 전에 정한 규칙 (2026-11-26)
 - 데이터: eval/w13_amodal.py 와 같다. 학습 = 학습 사진의 완전한 딸기(1,005개)에 합성 가림(잎 · 직선 · 다른 딸기)을 씌운 것, 시드는 평가와 다르게.
@@ -175,7 +176,8 @@ def boot_diff(a, b, groups, n=2000):
     for _ in range(n):
         q = np.concatenate([groups[keys[j]] for j in rng.integers(len(keys), size=len(keys))])
         d.append(float(np.nanmean(a[q]) - np.nanmean(b[q])))
-    return dict(diff=float(np.nanmean(a) - np.nanmean(b)), ci=[float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))])
+    q = np.concatenate([groups[k] for k in keys])           # 차이도 구간과 같은 표본(묶음 안 표본)에서 계산한다
+    return dict(diff=float(np.nanmean(a[q]) - np.nanmean(b[q])), ci=[float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))])
 
 
 def main():
@@ -203,10 +205,18 @@ def main():
 
     X, Y = tensors(T)
     kinds_of = np.array([k for _, k, _ in T])
-    models = {"all": train(X, Y, "all")}
+    def get(Xs, Ys, tag):                                   # rescore: 저장된 가중치가 있으면 다시 학습하지 않고 불러온다
+        import torch
+        if "rescore" in sys.argv and (RUN / f"{tag}.pt").exists():
+            m = net().cuda()
+            m.load_state_dict(torch.load(RUN / f"{tag}.pt", map_location="cuda"))
+            return m
+        return train(Xs, Ys, tag)
+
+    models = {"all": get(X, Y, "all")}
     for k in KINDS:
         keep = kinds_of != k
-        models[f"no_{k}"] = train(X[keep], Y[keep], f"no_{k}")
+        models[f"no_{k}"] = get(X[keep], Y[keep], f"no_{k}")
 
     vb = AM.full_berries("val")
     S = AM.make_samples(vb, 200, per=6)

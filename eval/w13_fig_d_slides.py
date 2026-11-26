@@ -25,6 +25,14 @@ DM = ROOT / "results" / "week13" / "d_amodal"
 plt.rcParams.update({"font.size": 22})
 
 
+CLEAN = True          # 발표 덱용: 그림 아래 설명 글을 넣지 않는다 (설명은 발표자 노트로)
+
+
+def note(f, *a, **k):
+    if not CLEAN:
+        f.text(*a, **k)
+
+
 def fig(w=16, h=9):
     return plt.figure(figsize=(w, h), dpi=120)
 
@@ -57,7 +65,7 @@ def why():
     ax.yaxis.grid(True, color=GRID, zorder=0)
     ax.tick_params(length=0)
     ax.legend(loc="upper right", frameon=False, fontsize=22)
-    f.text(0.08, 0.04, "12주차 합성 실험(학습 사진): 안 가린 딸기의 판정을 기준으로, 일부러 가렸을 때 판정이 바뀐 비율", fontsize=17, color=MUTE)
+    note(f, 0.08, 0.04, "12주차 합성 실험(학습 사진): 안 가린 딸기의 판정을 기준으로, 일부러 가렸을 때 판정이 바뀐 비율", fontsize=17, color=MUTE)
     save(f, "01_why.png")
 
 
@@ -105,8 +113,9 @@ def method():
         ax.imshow(im[cy0:cy1, cx0:cx1], interpolation="bicubic")
         ax.axis("off")
         ax.set_title(t, fontsize=21, color=INK, fontweight="bold", pad=10)
-    f.text(0.02, 0.03, "흰 점선 = 원래(정답) 모양 · 색 선 = 각 방법이 되살린 모양 · 예시 고르는 규칙: 잎 가림·보이는 비율 45~65% 중 개선폭이 중앙값인 딸기",
+    note(f, 0.02, 0.03, "흰 점선 = 원래(정답) 모양 · 색 선 = 각 방법이 되살린 모양 · 예시 고르는 규칙: 잎 가림·보이는 비율 45~65% 중 개선폭이 중앙값인 딸기",
            fontsize=16, color=MUTE)
+    f.text(0.02, 0.93, "흰 점선 = 원래(정답) 모양", fontsize=20, color=INK)
     save(f, "02_method.png")
 
 
@@ -130,7 +139,7 @@ def prior():
     ax.set_aspect("equal")
     ax.axis("off")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.06), frameon=False, fontsize=22, ncol=2)
-    f.text(0.24, 0.035, "끝이 좁은 원뿔꼴 → 타원으로는 끝과 어깨가 안 맞는다", ha="center", fontsize=21, color=INK)
+    note(f, 0.24, 0.035, "끝이 좁은 원뿔꼴 → 타원으로는 끝과 어깨가 안 맞는다", ha="center", fontsize=21, color=INK)
     for j in range(2):
         ax2 = f.add_axes([0.5 + j * 0.25, 0.2, 0.22, 0.62])
         for k, c in ((-2, MUTE), (0, TEAL), (2, ORANGE)):
@@ -139,7 +148,7 @@ def prior():
         ax2.set_aspect("equal")
         ax2.axis("off")
         f.text(0.61 + j * 0.25, 0.86, f"주성분 {j + 1}: {'길이·폭 비율' if j == 0 else '끝 뾰족함'}", fontsize=22, color=INK, ha="center", fontweight="bold")
-    f.text(0.5, 0.1, "회색·주황 = 평균에서 ±2 표준편차 · 주성분 4개로 딸기마다 모양을 맞춘다", fontsize=17, color=MUTE)
+    note(f, 0.5, 0.1, "회색·주황 = 평균에서 ±2 표준편차 · 주성분 4개로 딸기마다 모양을 맞춘다", fontsize=17, color=MUTE)
     save(f, "03_prior.png")
 
 
@@ -165,7 +174,7 @@ def result():
         f.add_artist(plt.Rectangle((xs[q], 0.1), 0.018, 0.035, color=COL[m], transform=f.transFigure))
         f.text(xs[q] + 0.025, 0.117, KO[m], fontsize=19, color=INK, va="center")
     c = C["shape13-hull12@0.25-0.98"]
-    f.text(0.05, 0.03, f"검증 사진 95개 × 가림 18가지 = 1,710번 · 딸기 모양이 12주차보다 IoU {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f}) · 정답: 원래 마스크를 잘라 만든 합성 가림",
+    note(f, 0.05, 0.03, f"검증 사진 95개 × 가림 18가지 = 1,710번 · 딸기 모양이 12주차보다 IoU {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f}) · 정답: 원래 마스크를 잘라 만든 합성 가림",
            fontsize=16, color=MUTE)
     save(f, "04_result.png")
 
@@ -195,7 +204,7 @@ def bins():
     ax.tick_params(length=0)
     e = C["ellipse13-hull12@0.25-0.5"]
     e2 = C["ellipse13-hull12@0.85-0.98"]
-    f.text(0.08, 0.05, f"많이 가릴수록 차이가 커진다 · 한쪽 벌점 타원은 많이 가린 경우만 낫다(25~50% {e['diff']:+.3f}, 85~98% {e2['diff']:+.3f}) · 검증 1,710번",
+    note(f, 0.08, 0.05, f"많이 가릴수록 차이가 커진다 · 한쪽 벌점 타원은 많이 가린 경우만 낫다(25~50% {e['diff']:+.3f}, 85~98% {e2['diff']:+.3f}) · 검증 1,710번",
            fontsize=16, color=MUTE)
     save(f, "05_bins.png")
 
@@ -234,7 +243,7 @@ def real():
         ax = f.add_axes([0.02 + q * 0.245, 0.14, 0.23, 0.78])
         ax.imshow(crop, interpolation="bicubic")
         ax.axis("off")
-    f.text(0.02, 0.05, "흰 선 = 보이는 딸기 · 파랑 = 12주차 타원 · 청록 = 13주차 딸기 모양 · 검증 사진, 가린 정도 순으로 고르게 뽑음 · 정답 없음(눈으로 확인)", fontsize=17, color=MUTE)
+    note(f, 0.02, 0.05, "흰 선 = 보이는 딸기 · 파랑 = 12주차 타원 · 청록 = 13주차 딸기 모양 · 검증 사진, 가린 정도 순으로 고르게 뽑음 · 정답 없음(눈으로 확인)", fontsize=17, color=MUTE)
     save(f, "06_real.png")
 
 
@@ -261,13 +270,162 @@ def value():
     n = S["median_all"]
     d = V["vs_median_all"]["max_est_shape13"]
     h = V["vs_median_all"]["max_est_hull12"]
-    f.text(0.03, 0.075, f"12주차 여러 프레임 합성 실험과 같은 방식 · 딸기마다 8프레임 · 학습 사진 완숙 {n['n_pos']}개 · 덜 익음 {n['n_neg']:,}개", fontsize=16, color=MUTE)
-    f.text(0.03, 0.03, f"지금 방식과 J 차이: 12주차 D {h['diff']:+.3f} (95% {h['ci'][0]:+.3f} ~ {h['ci'][1]:+.3f}) · 13주차 D {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f})",
+    note(f, 0.03, 0.075, f"12주차 여러 프레임 합성 실험과 같은 방식 · 딸기마다 8프레임 · 학습 사진 완숙 {n['n_pos']}개 · 덜 익음 {n['n_neg']:,}개", fontsize=16, color=MUTE)
+    note(f, 0.03, 0.03, f"지금 방식과 J 차이: 12주차 D {h['diff']:+.3f} (95% {h['ci'][0]:+.3f} ~ {h['ci'][1]:+.3f}) · 13주차 D {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f})",
            fontsize=16, color=MUTE)
     save(f, "07_value.png")
 
 
+def pick_example():
+    """method() 와 같은 규칙: 잎 가림·보이는 비율 45~65% 중 개선폭(딸기 모양 - 12주차)이 중앙값인 검증 표본."""
+    import w13_amodal as W
+    par = W.to_np(json.loads((DM / "params.json").read_text(encoding="utf-8")))
+    base = W.full_berries("val")
+    S = W.make_samples(base, 200, per=6)
+    cand = []
+    for i, s in enumerate(S):
+        if s["kind"] == "leaf" and 0.45 <= s["tv"] < 0.65:
+            full = base[s["bi"]]["mask"]
+            io = {m: (W.restore(m, s["vis"], par) & full).sum() / (W.restore(m, s["vis"], par) | full).sum() for m in ("hull12", "shape13")}
+            cand.append((io["shape13"] - io["hull12"], i))
+    cand.sort()
+    s = S[cand[len(cand) // 2][1]]
+    b = base[s["bi"]]
+    img = cv2.cvtColor(cv2.imread(str(ROOT / b["image"])), cv2.COLOR_BGR2RGB)
+    H, Wd = b["mask"].shape
+    canvas = np.zeros((H, Wd, 3), np.uint8)
+    y0, x0 = b["y0"], b["x0"]
+    ys, ye, xs, xe = max(y0, 0), min(y0 + H, img.shape[0]), max(x0, 0), min(x0 + Wd, img.shape[1])
+    canvas[ys - y0:ye - y0, xs - x0:xe - x0] = img[ys:ye, xs:xe]
+    return W, par, b["mask"], s["vis"], canvas
+
+
+def evalflow():
+    W, par, full, vis, canvas = pick_example()
+    occ = full & ~vis
+    occl = canvas.copy()
+    occl[occ] = (0.35 * occl[occ] + 0.65 * np.array([120, 140, 110])).astype(np.uint8)
+    r = W.restore("shape13", vis, par)
+    iou = (r & full).sum() / (r | full).sum()
+    yy, xx = np.nonzero(full)
+    m = int(0.35 * max(np.ptp(yy), np.ptp(xx)))
+    H, Wd = full.shape
+    cy0, cy1, cx0, cx1 = max(yy.min() - m, 0), min(yy.max() + m, H), max(xx.min() - m, 0), min(xx.max() + m, Wd)
+    a = canvas.copy()
+    F.outline(a, full, (255, 255, 255), 4)
+    b2 = occl.copy()
+    F.outline(b2, vis, (255, 255, 255), 3)
+    c = occl.copy()
+    F.outline(c, r, F.rgb(TEAL), 5)
+    d = occl.copy()
+    F.outline(d, full, (255, 255, 255), 3, dash=True)
+    F.outline(d, r, F.rgb(TEAL), 5)
+    steps = [("1  완전한 딸기", "원래 모양을 안다", a), ("2  일부러 가림", "잎 · 직선 · 다른 딸기", b2),
+             ("3  되살림", "보이는 부분만 보고", c), ("4  원래 모양과 비교", "IoU %.2f" % iou, d)]
+    f = fig(16, 6.2)
+    for q, (t, sub, im) in enumerate(steps):
+        ax = f.add_axes([0.015 + q * 0.248, 0.2, 0.225, 0.62])
+        ax.imshow(im[cy0:cy1, cx0:cx1], interpolation="bicubic")
+        ax.axis("off")
+        f.text(0.015 + q * 0.248, 0.9, t, fontsize=24, color=INK, fontweight="bold")
+        f.text(0.015 + q * 0.248, 0.1, sub, fontsize=21, color=TEAL if q == 3 else MUTE, fontweight="bold" if q == 3 else "normal")
+        if q < 3:
+            f.text(0.245 + q * 0.248, 0.5, "\u2192", fontsize=34, color=MUTE, ha="center", va="center")
+    save(f, "08_evalflow.png")
+
+
+def real4():
+    import w13_amodal as W
+    par = W.to_np(json.loads((DM / "params.json").read_text(encoding="utf-8")))
+    items = []
+    for ip in W.images("val"):
+        lab = cv2.imread(str(W.CLEAN / "val" / "label" / Path(ip).name), cv2.IMREAD_UNCHANGED)
+        for i in np.unique(lab):
+            if i == 0:
+                continue
+            mm = lab == i
+            ys, xs = np.nonzero(mm)
+            if len(xs) < 3500 or xs.min() < 60 or ys.min() < 60 or xs.max() > lab.shape[1] - 60 or ys.max() > lab.shape[0] - 60:
+                continue
+            cs, _ = cv2.findContours(mm.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            sol = len(xs) / max(cv2.contourArea(cv2.convexHull(np.vstack(cs))), 1)
+            if 0.55 < sol < 0.86:
+                items.append((sol, ip, int(i)))
+    items.sort()
+    sel = items[:: max(1, len(items) // 8)][:8][::2]
+    f = fig(12, 10)
+    for q, (sol, ip, i) in enumerate(sel):
+        img = cv2.cvtColor(cv2.imread(str(ROOT / ip)), cv2.COLOR_BGR2RGB)
+        mm = cv2.imread(str(W.CLEAN / "val" / "label" / Path(ip).name), cv2.IMREAD_UNCHANGED) == i
+        im = img.copy()
+        F.outline(im, W.restore("hull12", mm), F.rgb(BLUE), 3)
+        F.outline(im, W.restore("shape13", mm, par), F.rgb(TEAL), 4)
+        F.outline(im, mm, (255, 255, 255), 2)
+        ys, xs = np.nonzero(W.restore("shape13", mm, par) | mm)
+        s2 = int(max(np.ptp(ys), np.ptp(xs)) * 0.62)
+        cy, cx = (ys.min() + ys.max()) // 2, (xs.min() + xs.max()) // 2
+        crop = im[max(cy - s2, 0):cy + s2, max(cx - s2, 0):cx + s2]
+        ax = f.add_axes([0.02 + (q % 2) * 0.49, 0.47 - (q // 2) * 0.45, 0.47, 0.43])
+        ax.imshow(crop, interpolation="bicubic")
+        ax.axis("off")
+    f.text(0.02, 0.955, "흰 선 = 보이는 부분", fontsize=21, color=INK, va="center")
+    f.text(0.3, 0.955, "파랑 = 12주차 타원", fontsize=21, color=BLUE, va="center", fontweight="bold")
+    f.text(0.58, 0.955, "청록 = 13주차 딸기 모양", fontsize=21, color=TEAL, va="center", fontweight="bold")
+    save(f, "06_real.png")
+
+
+NETC = "#6b4c9a"     # 학습망 = 보라 (다른 방법 색과 겹치지 않게)
+
+
+def net():
+    p = DM / "net.json"
+    if not p.exists():
+        return
+    R = json.loads(p.read_text(encoding="utf-8"))
+    V = R["val"]
+    lab = ["25~50%", "50~70%", "70~85%", "85~98%"]
+    f = fig()
+    ax = f.add_axes([0.07, 0.17, 0.4, 0.66])
+    for k, c, t in (("shape13", TEAL, "13주차 딸기 모양"), ("net", NETC, "학습망 (U-Net)")):
+        y = [bb["iou"] for bb in V[k]["bins"]]
+        ax.plot(range(4), y, "-o", color=c, lw=4.5, ms=12, label=t, zorder=3)
+    ax.set_xticks(range(4), lab, fontsize=20, color=INK)
+    ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=19)
+    ax.set_ylabel("모양 IoU", fontsize=19)
+    ax.set_ylim(0.76, 1.0)
+    ax.set_yticks([0.8, 0.85, 0.9, 0.95, 1.0])
+    ax.yaxis.grid(True, color=GRID, zorder=0)
+    ax.tick_params(length=0)
+    ax.legend(loc="lower right", frameon=False, fontsize=19, labelcolor=INK)
+    ax.set_title("가림 정도별", fontsize=22, color=INK, loc="left", pad=12, fontweight="bold")
+    ax2 = f.add_axes([0.6, 0.17, 0.36, 0.66])
+    kinds = [("leaf", "잎"), ("edge", "직선"), ("berry", "다른 딸기")]
+    L = R["loko"]
+    for i, (k, t) in enumerate(kinds):
+        y = 2 - i
+        v1, v2, v3 = L[k]["shape13"], L[k]["net_all"], L[k]["net_unseen"]
+        ax2.plot([min(v1, v3), max(v2, v3)], [y, y], color=GRID, lw=3, zorder=1)
+        ax2.scatter([v1], [y], s=260, color=TEAL, zorder=3)
+        ax2.scatter([v2], [y], s=260, color=NETC, zorder=3)
+        ax2.scatter([v3], [y], s=260, facecolor=F.BG, edgecolor=NETC, linewidth=3.5, zorder=4)
+        d = L[k]["unseen_minus_shape13"]["diff"]
+        ax2.text(v3, y + 0.24, f"{d:+.3f}", ha="center", fontsize=18, color=INK)
+    ax2.set_yticks([2, 1, 0], [t for _, t in kinds], fontsize=21, color=INK)
+    ax2.set_ylim(-0.6, 2.7)
+    ax2.set_xlim(0.78, 0.98)
+    ax2.set_xlabel("모양 IoU", fontsize=19)
+    ax2.xaxis.grid(True, color=GRID, zorder=0)
+    ax2.tick_params(length=0)
+    ax2.spines["left"].set_visible(False)
+    ax2.set_title("본 적 없는 가림 종류에서도", fontsize=22, color=INK, loc="left", pad=12, fontweight="bold")
+    from matplotlib.lines import Line2D
+    hs = [Line2D([], [], marker="o", ls="", ms=14, color=TEAL, label="딸기 모양"),
+          Line2D([], [], marker="o", ls="", ms=14, color=NETC, label="학습망"),
+          Line2D([], [], marker="o", ls="", ms=14, markerfacecolor=F.BG, markeredgecolor=NETC, markeredgewidth=3, label="학습망 (그 가림 빼고 학습)")]
+    ax2.legend(handles=hs, loc="upper center", bbox_to_anchor=(0.38, -0.13), ncol=3, frameon=False, fontsize=15, labelcolor=INK, columnspacing=0.8, handletextpad=0.3)
+    save(f, "09_net.png")
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real", "value"]):
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net"]):
         globals()[fn]()
