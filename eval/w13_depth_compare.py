@@ -1,6 +1,6 @@
 """13주차 깊이 모델 비교 — 사진 한 장으로 잰 깊이가 실제 깊이(RGB-D 카메라)와 얼마나 맞나.
 
-  python eval/w13_depth_compare.py run <모델> [--limit N]     # 예: dp2-s dp2-b dp2-l dp2-h dp1 da3m dav2-b moge2-b moge2-l uni2-b uni2-l
+  python eval/w13_depth_compare.py run <모델> [--limit N]     # 예: dp2-s dp2-b dp2-l dp2-h dp1 da3m da3n dav2-b moge2-b moge2-l uni2-b uni2-l
   python eval/w13_depth_compare.py report                     # runs/w13_depth/*.json → summary.json
 
 데이터: imanlab strawberry-pp-w-r-dataset (Tafuro 외, ICRA 2022, CC-BY-NC-SA). Intel RealSense D435i, 640×480, 깊이는 색 사진에 맞춰져 있음(mm).
@@ -70,6 +70,19 @@ def load_model(name, dev="cuda"):
             foc = fx * o.shape[1] / W                              # README: metric_depth = focal * net_output / 300 (처리한 크기의 초점거리)
             return cv2.resize(np.asarray(o, np.float32) * foc / 300.0, (W, H), interpolation=cv2.INTER_LINEAR)
         return f, False
+    if k == "da3n":
+        from depth_anything_3.api import DepthAnything3
+        m = DepthAnything3.from_pretrained("depth-anything/DA3NESTED-GIANT-LARGE-1.1").to(dev).eval()   # -1.1: 학습 버그를 고쳐 다시 낸 가중치
+
+        def f(rgb, fx):
+            H, W = rgb.shape[:2]
+            o = m.inference([rgb], process_res=504)
+            d = np.asarray(o.depth[0], np.float32)
+            if fx:                                                 # 미터 깊이 = 추정 초점거리(fx·fy 평균) × 출력 / 300 → 알려 준 초점거리로 바꿈
+                K = np.asarray(o.intrinsics[0], np.float64)
+                d = d * (0.5 * (fx * d.shape[1] / W + FY * d.shape[0] / H)) / (0.5 * (K[0, 0] + K[1, 1]))
+            return cv2.resize(d, (W, H), interpolation=cv2.INTER_LINEAR)
+        return f, True
     if k == "dav2":
         from transformers import AutoImageProcessor, DepthAnythingForDepthEstimation
         hid = "depth-anything/Depth-Anything-V2-Metric-Indoor-" + {"s": "Small", "b": "Base", "l": "Large"}[v] + "-hf"

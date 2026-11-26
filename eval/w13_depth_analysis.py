@@ -7,6 +7,7 @@
   offset 딸기 깊이는 깊이 카메라 값을 쓰고, 줄기는 '딸기보다 늘 N mm 뒤'(N = 보정 장면 중앙값)로 답함
 상대 깊이 = 딸기 깊이를 깊이 카메라 값에 맞춘 뒤 모델이 본 (줄기 - 딸기) 차이. 깊이 카메라가 얇은 줄기를 놓칠 때 보완할 수 있는지 본다.
 장면 30% 로 배율·N 을 정하고 나머지 70% 로만 잰다 (시드 0, w13_depth_compare.report 와 같은 나눔).
+vs_const = 배율 맞춘 거리 오차 − const 오차 (mm, 음수면 모델이 나음), 평가 장면을 2000번 다시 뽑은 95% 구간.
 """
 import json
 import sys
@@ -21,6 +22,9 @@ sys.path.insert(0, str(ROOT / "eval"))
 import w13_depth_compare as D  # noqa: E402
 
 
+PAIRS = [("da3n", "da3m"), ("dp2-h", "dp2-l")]                # 같은 계열에서 큰 모델이 나은가
+
+
 def st(e):
     e = np.abs(np.asarray(e)) * 1000
     return dict(mae=float(e.mean()), med=float(np.median(e)), le10=float((e <= 10).mean()), le20=float((e <= 20).mean()), n=len(e))
@@ -32,6 +36,20 @@ def main():
     n = next(iter(R.values()))["n_scenes"]
     cal = set(np.random.default_rng(0).choice(n, int(0.3 * n), replace=False).tolist())
     A = {"models": {}}
+    ev = [i for i in range(n) if i not in cal]
+    rng = np.random.default_rng(0)
+    B = [rng.choice(ev, len(ev)) for _ in range(2000)]          # 장면 단위로 다시 뽑기 (평가 장면 70%)
+
+    def vs_const(rows, s, c):
+        """배율 맞춘 거리 오차 평균 − '늘 c 로 답함' 오차 평균 (mm), 장면 단위 2000번 다시 뽑기 95% 구간."""
+        sm, sc, cnt = np.zeros(n), np.zeros(n), np.zeros(n)
+        for i in ev:
+            for b in rows[i]["berries"]:
+                sm[i] += abs(b["p"] * s - b["z"])
+                sc[i] += abs(b["z"] - c)
+                cnt[i] += 1
+        d = [(sm[q].sum() - sc[q].sum()) / cnt[q].sum() for q in B]
+        return dict(diff=1000 * float((sm[ev].sum() - sc[ev].sum()) / cnt[ev].sum()), ci=[1000 * float(np.percentile(d, 2.5)), 1000 * float(np.percentile(d, 97.5))])
 
     def pairs(rows, inside):
         z = [(b["z"], b["p"]) for i, q in enumerate(rows) if (i in cal) == inside for b in q["berries"]]
@@ -47,6 +65,24 @@ def main():
                 raw=st(ze[:, 1] - ze[:, 0]), bias=float(np.mean(ze[:, 1] / ze[:, 0] - 1)), scale=s, cal=st(ze[:, 1] * s - ze[:, 0]),
                 rho=float(spearmanr(ze[:, 1], ze[:, 0])[0]), rel=st(re[:, 1] - re[:, 0]), rel_rho=float(spearmanr(re[:, 1], re[:, 0])[0]),
                 ms=v["ms_median"], peak_mb=v["peak_mb"])
+            A["models"][name][m]["vs_const"] = vs_const(v["rows"], s, float(np.median(zc[:, 0])))
+    def err(name):                                             # 장면별 (배율 맞춘 오차 합, 딸기 수)
+        rows = R[name]["modes"]["known"]["rows"]
+        zc, _ = pairs(rows, True)
+        s = float(np.median(zc[:, 0] / zc[:, 1]))
+        sm, cnt = np.zeros(n), np.zeros(n)
+        for i in ev:
+            for b in rows[i]["berries"]:
+                sm[i] += abs(b["p"] * s - b["z"])
+                cnt[i] += 1
+        return sm, cnt
+    A["pairs"] = {}
+    for a, b in PAIRS:                                         # 모델 a − 모델 b 거리 오차 (mm), 같은 장면 다시 뽑기
+        if a in R and b in R:
+            (sa, ca), (sb, _) = err(a), err(b)
+            d = [(sa[q].sum() - sb[q].sum()) / ca[q].sum() for q in B]
+            A["pairs"][f"{a}-{b}"] = dict(diff=1000 * float((sa[ev].sum() - sb[ev].sum()) / ca[ev].sum()),
+                                          ci=[1000 * float(np.percentile(d, 2.5)), 1000 * float(np.percentile(d, 97.5))])
     first = next(iter(R.values()))["modes"]["known"]["rows"]
     zc, rc = pairs(first, True)
     ze, re = pairs(first, False)
