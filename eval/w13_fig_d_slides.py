@@ -62,7 +62,9 @@ def why():
     ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=22)
     ax.set_ylabel("숙도 판정이 바뀐 비율", fontsize=22)
     ax.set_ylim(0, 19)
-    ax.yaxis.grid(True, color=GRID, zorder=0)
+    ax.set_yticks([])                               # 막대마다 % 가 적혀 있어 눈금은 되풀이다
+    for sp in ("left", "top", "right"):
+        ax.spines[sp].set_visible(False)
     ax.tick_params(length=0)
     ax.legend(loc="upper right", frameon=False, fontsize=22)
     note(f, 0.08, 0.04, "12주차 합성 실험(학습 사진): 안 가린 딸기의 판정을 기준으로, 일부러 가렸을 때 판정이 바뀐 비율", fontsize=17, color=MUTE)
@@ -142,13 +144,13 @@ def prior():
     note(f, 0.24, 0.035, "끝이 좁은 원뿔꼴 → 타원으로는 끝과 어깨가 안 맞는다", ha="center", fontsize=21, color=INK)
     for j in range(2):
         ax2 = f.add_axes([0.5 + j * 0.25, 0.2, 0.22, 0.62])
-        for k, c in ((-2, MUTE), (0, TEAL), (2, ORANGE)):
+        for k, c, ls in ((-2, MUTE, (0, (5, 3))), (0, TEAL, "-"), (2, MUTE, "-")):      # 주황은 13주차 타원 색이라 쓰지 않는다
             x, y = xy(mean + k * sd[j] * modes[j])
-            ax2.plot(x, y, color=c, lw=4 if k == 0 else 3)
+            ax2.plot(x, y, color=c, lw=4 if k == 0 else 3, ls=ls)
         ax2.set_aspect("equal")
         ax2.axis("off")
         f.text(0.61 + j * 0.25, 0.86, f"주성분 {j + 1}: {'길이·폭 비율' if j == 0 else '끝 뾰족함'}", fontsize=22, color=INK, ha="center", fontweight="bold")
-    note(f, 0.5, 0.1, "회색·주황 = 평균에서 ±2 표준편차 · 주성분 4개로 딸기마다 모양을 맞춘다", fontsize=17, color=MUTE)
+    note(f, 0.5, 0.1, "회색 실선·점선 = 평균에서 ±2 표준편차 · 주성분 4개로 딸기마다 모양을 맞춘다", fontsize=17, color=MUTE)
     save(f, "03_prior.png")
 
 
@@ -193,8 +195,9 @@ def bins():
     c = C["shape13-hull12@0.25-0.5"]
     y0, y1 = M["hull12"]["bins"][0]["iou"], M["shape13"]["bins"][0]["iou"]
     ax.annotate("", xy=(0, y1), xytext=(0, y0), arrowprops=dict(arrowstyle="<->", color=INK, lw=2.5))
-    ax.text(0.1, y0 - 0.05, f"딸기 모양이 12주차보다 +{c['diff']:.3f}\n(95% +{c['ci'][0]:.3f} ~ +{c['ci'][1]:.3f})", va="top", fontsize=20, color=INK,
-            bbox=dict(facecolor=F.BG, edgecolor="none", pad=4), zorder=5)
+    if not CLEAN:                                   # 발표용(CLEAN)에서는 제목이 +0.092 를 말하고 구간은 노트로 → 그림 안 설명을 뺀다
+        ax.text(0.1, y0 - 0.05, f"딸기 모양이 12주차보다 +{c['diff']:.3f}\n(95% +{c['ci'][0]:.3f} ~ +{c['ci'][1]:.3f})", va="top", fontsize=20, color=INK,
+                bbox=dict(facecolor=F.BG, edgecolor="none", pad=4), zorder=5)
     ax.set_xticks(range(4), lab, fontsize=23, color=INK)
     ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=22)
     ax.set_ylabel("모양 IoU", fontsize=22)
