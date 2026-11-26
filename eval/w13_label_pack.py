@@ -2,6 +2,7 @@
 
   python eval/w13_label_pack.py make     # → runs/w13_label_pack/ (사진 조각 40장 + index.csv, git 제외 — StrawDI 재배포 금지)
   python eval/w13_label_pack.py score    # labelme 로 그린 runs/w13_label_pack/labels/*.json → results/week13/d_amodal/real.json
+                                         # 학습망 가중치(runs/w13_amodal_net/all.pt)가 있으면 학습망('net')도 같이 채점
 
 고르는 규칙 (그리기 전에 정함): 검증 사진 → 학습 사진 순으로, 사진 가장자리에서 60px 이상 떨어지고 면적 3,500px 이상이며
 볼록도 0.55~0.86 인(잎·다른 딸기에 가려 움푹 팬) 딸기. 볼록도 4구간에서 10개씩, 사진 이름 순으로 고르게 뽑는다.
@@ -74,10 +75,23 @@ def make():
     print("pack", len(sel), "->", PACK)
 
 
+def net_restore(vis_list):
+    """학습망(eval/w13_amodal_net.py 의 'all' 가중치)으로 되살린 모양. 가중치가 없으면 None."""
+    import torch
+    import w13_amodal_net as AN
+    pt = AN.RUN / "all.pt"
+    if not pt.exists() or not vis_list:
+        return None
+    m = AN.net().cuda()
+    m.load_state_dict(torch.load(pt, map_location="cuda"))
+    win = json.loads(AN.OUT.read_text(encoding="utf-8"))["win"]
+    return AN.predict(m, vis_list, win)
+
+
 def score():
     rows = list(csv.DictReader(open(PACK / "index.csv", encoding="utf-8")))
     par = AM.to_np(json.loads((AM.OUT / "params.json").read_text(encoding="utf-8")))
-    res, pairs = [], []
+    res, pairs, kept = [], [], []
     for r in rows:
         lab = cv2.imread(str(AM.CLEAN / r["split"] / "label" / Path(r["image_path"]).name), cv2.IMREAD_UNCHANGED)
         x0, y0 = int(r["x0"]), int(r["y0"])
@@ -99,11 +113,18 @@ def score():
             rr = AM.restore(meth, vis, par)
             out[meth] = float((rr & full).sum() / (rr | full).sum())
         res.append(out)
+        kept.append((vis, full))
         if len(fulls) > 1:
             a, b = fulls[0] | vis, fulls[1] | vis
             pairs.append(float((a & b).sum() / (a | b).sum()))
+    methods = list(AM.METHODS)
+    pn = net_restore([v for v, _ in kept])
+    if pn is not None:
+        methods.append("net")
+        for out, (vis, full), rr in zip(res, kept, pn):
+            out["net"] = float((rr & full).sum() / (rr | full).sum())
     R = dict(n=len(res), human_agreement_iou=dict(n=len(pairs), mean=float(np.mean(pairs)) if pairs else None),
-             methods={m: float(np.mean([x[m] for x in res])) for m in AM.METHODS} if res else {}, items=res)
+             methods={m: float(np.mean([x[m] for x in res])) for m in methods} if res else {}, items=res)
     (AM.OUT / "real.json").write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: R[k] for k in ("n", "human_agreement_iou", "methods")}, ensure_ascii=False, indent=1))
 
