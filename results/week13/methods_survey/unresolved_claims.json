@@ -1,0 +1,85 @@
+[
+  {
+    "claim_id": "clm_109",
+    "text": "Zhen 외(2025)는 가려진 딸기 마스크를 CycleGAN 으로 완성해 질량 오차 8.11%(안 가림)/10.47%(가림)를 보고했다",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_41",
+      "v_43"
+    ],
+    "counter_search": {
+      "query": "strawberry mass estimation occlusion CycleGAN completion error limitations table-top Zhen Xiong",
+      "urls": [
+        "https://arxiv.org/abs/2507.23487"
+      ],
+      "summary": "독립 반박 없음. 저자 스스로 깊이 잡음·불규칙 모양 오차를 한계로 적음"
+    },
+    "valid_at": "2025-07-31",
+    "status": "unresolved",
+    "status_reason": "high-risk인데 1차 소스 미도달 (PRIMARY_SOURCE_TYPES type 소스 없음)",
+    "primary_source": false
+  },
+  {
+    "claim_id": "clm_110",
+    "text": "AHPPEBot(ICRA 2024)은 토마토 꽃자루 키포인트에서 히트맵 계열이 YOLOv8-pose(직접 회귀)보다 대체로 낫다고 보고(OKS@.75 0.756 vs 0.531)",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_45",
+      "v_46"
+    ],
+    "counter_search": {
+      "query": "YOLOv8-pose outperforms heatmap-based keypoint detection small objects agricultural peduncle comparison",
+      "urls": [
+        "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1656381/full"
+      ],
+      "summary": "반박 없음. 단 입력 크기가 다르고(640 vs 256×192) '히트맵' 묶음에 SimCC 인 RTMPose 가 들어 있음, IEEE 초록은 비교를 언급 안 함"
+    },
+    "conflicting": true,
+    "valid_at": "2024-05-11",
+    "status": "unresolved",
+    "status_reason": "출처 간 충돌 미해소",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_111",
+    "text": "Ultralytics 공식 타일링 안내: 조각 밖 키포인트는 학습에서 보임을 잃고, 겹침보다 큰 물체는 어느 조각에서도 온전히 안 보일 수 있다",
+    "risk": "high",
+    "claim_type": "descriptive",
+    "source_ids": [
+      "a1_02"
+    ],
+    "counter_search": {
+      "query": "ultralytics tiling keypoints visibility out of window",
+      "urls": [
+        "https://docs.ultralytics.com/guides/high-resolution-tiling"
+      ],
+      "summary": "공식 문서 한 곳뿐 — 코드로 확인 못 함(설치본 8.4.216 에 타일 기능 없음)"
+    },
+    "valid_at": "2026",
+    "status": "unresolved",
+    "status_reason": "독립 출처(조직) 1개 < 2",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_112",
+    "text": "SCAHI(2026 프리프린트): VisDrone 에서는 고해상도 한 번 추론이 조각+박스 합치기보다 낫고, 합치는 단계를 경계 가중 누적으로 바꾸면 DOTA 에서 +2.3~4.0 mAP50",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "a1_03"
+    ],
+    "counter_search": {
+      "query": "sliced inference tiling vs high resolution single pass small object detection",
+      "urls": [
+        "https://arxiv.org/abs/2611.12657"
+      ],
+      "summary": "독립 재현 없음, 2026-11 프리프린트"
+    },
+    "valid_at": "2026-11-09",
+    "status": "unresolved",
+    "status_reason": "독립 출처(조직) 1개 < 2",
+    "primary_source": false
+  }
+]

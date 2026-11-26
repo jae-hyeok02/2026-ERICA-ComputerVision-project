@@ -318,9 +318,9 @@ def fig():
     ax.spines["left"].set_visible(False)
     ax.set_title("자를 점 오차 중앙값 (작을수록 좋음)", loc="left", fontsize=18, fontweight="bold", color=INK, pad=12)
     c = D["ctx"]["diff_vs_now"]
-    o = D["oracle"]["diff_vs_c384"]
-    f.text(0.35, 0.165, f"맥락 규칙(정답을 안 씀): {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f})\n"
-           f"정답으로 고른 상한 vs 크롭: {o['diff']:+.3f} (95% {o['ci'][0]:+.3f} ~ {o['ci'][1]:+.3f}) → 차이 없음",
+    g = D["ctx"]["diff_vs_c384"]
+    f.text(0.35, 0.165, f"맥락 규칙(정답을 안 씀) vs 지금: {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f})\n"
+           f"맥락 규칙 vs 크롭: {g['diff']:+.3f} (95% {g['ci'][0]:+.3f} ~ {g['ci'][1]:+.3f}) → 격차 2/3 줄고 1/3 남음",
            fontsize=15, color=INK, va="top")
 
     A, B, C = R["A_edge"]["tile512"], R["B_coverage"], R["C_labels"]
@@ -335,7 +335,7 @@ def fig():
         f.text(0.665, yy, big, fontsize=40, fontweight="bold", color=ORANGE if q < 2 else BLUE, va="center")
         f.text(0.745, yy + 0.022, t1, fontsize=16, color=INK, va="center", linespacing=1.3)
         f.text(0.745, yy - 0.052, t2, fontsize=14, color=MUTE, va="center")
-    f.text(0.05, 0.045, "상한은 정답으로 조각을 고른 값이라 실제로는 못 쓴다 — '타일 모델 자체는 크롭만큼 맞힐 수 있다'는 뜻. "
+    f.text(0.05, 0.045, "상한은 여러 조각 답 중 정답에 가장 가까운 것을 고른 낙관적 값이라 실제로는 못 쓴다. "
            "768 확대 타일은 batch(10 vs 24)도 달라 확대 효과를 따로 말할 수 없다.", fontsize=14, color=MUTE)
     F.save(f, "tile_why.png")
 

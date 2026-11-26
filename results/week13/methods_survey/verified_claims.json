@@ -1,0 +1,261 @@
+[
+  {
+    "claim_id": "clm_001",
+    "text": "타일 512 의 '지금' 규칙에서 줄기 보이는 딸기 221개 중 44개(20%)의 예측 절단점이 조각 안쪽 경계선 1.5px 안에 붙었고, 이들 오차 중앙값 0.31 vs 나머지 0.11",
+    "risk": "high",
+    "claim_type": "executable",
+    "source_ids": [
+      "own_01"
+    ],
+    "execution_proof": {
+      "script": "eval/w13_tile_why.py (분석 A, 저장된 3-fold 예측)",
+      "output": "A_edge.tile512: n_edge 44/221, edge median 0.3145, rest 0.1073",
+      "env": "Windows 11, Python .venv, ultralytics 8.4.216",
+      "verdict": "confirmed"
+    },
+    "valid_at": "2026-11-26",
+    "status": "verified",
+    "status_reason": "실행 검증 통과 (execution_proof.verdict=confirmed)",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_002",
+    "text": "타일 학습 조각에서 원래 '보임'인 절단점 744개 중 244개(33%)가 조각 밖이라 '안 보임(v=0)'으로 적혔다. 크롭은 0/221",
+    "risk": "high",
+    "claim_type": "executable",
+    "source_ids": [
+      "own_01"
+    ],
+    "execution_proof": {
+      "script": "eval/w13_tile_why.py (분석 C, build_tile 과 같은 규칙으로 셈)",
+      "output": "C_labels: tile 244/744 = 0.328, crop 0/221",
+      "env": "Windows 11, Python .venv",
+      "verdict": "confirmed"
+    },
+    "valid_at": "2026-11-26",
+    "status": "verified",
+    "status_reason": "실행 검증 통과 (execution_proof.verdict=confirmed)",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_003",
+    "text": "같은 타일 512 모델에서 맥락 창을 담은 조각을 먼저 고르면(정답 미사용) 오차 중앙값 0.129 → 0.096 (−0.032, 95% −0.062 ~ −0.015), 정답으로 고른 상한 0.082 는 크롭 0.080 과 차이 없음 (+0.003, 95% −0.015 ~ +0.016)",
+    "risk": "high",
+    "claim_type": "executable",
+    "source_ids": [
+      "own_01"
+    ],
+    "execution_proof": {
+      "script": "eval/w13_tile_why.py (분석 D, 재추론, '지금' 규칙이 저장된 예측을 그대로 재현: reproduces_saved=true)",
+      "output": "tile512 now 0.1294 / ctx 0.0963 / oracle 0.0820; c384 0.0795",
+      "env": "Windows 11, RTX 4060 Ti, ultralytics 8.4.216",
+      "verdict": "confirmed"
+    },
+    "valid_at": "2026-11-26",
+    "status": "verified",
+    "status_reason": "실행 검증 통과 (execution_proof.verdict=confirmed)",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_004",
+    "text": "줄기 보이는 딸기 중 크롭과 같은 맥락 창을 통째로 담은 조각이 있는 비율은 50%, 박스+절단점을 담은 조각이 있는 비율은 89% (겹침 264px)",
+    "risk": "high",
+    "claim_type": "executable",
+    "source_ids": [
+      "own_01"
+    ],
+    "execution_proof": {
+      "script": "eval/w13_tile_why.py (분석 B)",
+      "output": "B_coverage: full_context 0.4977, box_and_k0 0.8914",
+      "env": "Windows 11, Python .venv",
+      "verdict": "confirmed"
+    },
+    "valid_at": "2026-11-26",
+    "status": "verified",
+    "status_reason": "실행 검증 통과 (execution_proof.verdict=confirmed)",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_005",
+    "text": "Ultralytics 8.4.216 의 기본 키포인트 손실 폭은 COCO 17점이 아니면 1/점 개수 (2점이면 0.5), kpt_oks_sigmas 로 바꿀 수 있다",
+    "risk": "high",
+    "claim_type": "executable",
+    "source_ids": [
+      "own_02"
+    ],
+    "execution_proof": {
+      "script": "inspect.getsource(ultralytics.utils.loss.v8PoseLoss.__init__)",
+      "output": "torch.from_numpy(OKS_SIGMA) if is_pose else torch.ones(nkpt)/nkpt; kpt_oks_sigmas overrides",
+      "env": "ultralytics 8.4.216",
+      "verdict": "confirmed"
+    },
+    "valid_at": "2026-11-26",
+    "status": "verified",
+    "status_reason": "실행 검증 통과 (execution_proof.verdict=confirmed)",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_101",
+    "text": "SAHI 는 작은 물체 '검출'(박스)용 조각 추론으로, VisDrone 에서 AP50 이 약 5포인트 오른다 (초록의 FCOS +6.8 은 논문 표로는 +5.2)",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_01",
+      "v_04",
+      "v_02"
+    ],
+    "counter_search": {
+      "query": "SAHI slicing aided hyper inference limitations false positives large objects does not improve",
+      "urls": [
+        "https://arxiv.org/abs/2604.19233",
+        "https://ar5iv.labs.arxiv.org/html/2202.06934"
+      ],
+      "summary": "ASAHI(철회)는 고정 조각 크기를 비판할 뿐 반박 아님. 논문 자체 표가 초록 수치 2개(6.8→5.2, 14.5→14.1)를 재현하지 못함"
+    },
+    "valid_at": "2022-10-16",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_102",
+    "text": "YOLO-Pose 는 L1 대신 OKS 기반 키포인트 손실로 학습하며, 논문 실험에서 L1 58.9 AP → OKS 63.8 AP (YOLOv5-s6, 960)",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_09",
+      "v_10"
+    ],
+    "counter_search": {
+      "query": "YOLO-Pose OKS loss criticism reproduction lower accuracy than heatmap methods",
+      "urls": [
+        "https://arxiv.org/abs/2603.08681"
+      ],
+      "summary": "ER-Pose 는 OKS 손실 최적화가 불안정할 수 있어 부드러운 OKS 손실을 제안 — 직접 반박 없음, 실험은 모델 1개"
+    },
+    "valid_at": "2022-06",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_103",
+    "text": "SimCC 논문: 히트맵 방식은 입력이 작아지면 크게 떨어진다(HRNet-W48, 후처리 포함 256×192 75.1 → 64×64 48.5 AP), 좌표 분류(SimCC)는 64×64 에서 59.7 AP",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_13",
+      "v_14"
+    ],
+    "counter_search": {
+      "query": "SimCC quantization error claim heatmap DARK UDP low resolution comparison unfair criticism",
+      "urls": [
+        "https://arxiv.org/abs/2009.00225"
+      ],
+      "summary": "Yu & Tao 는 히트맵 양자화 오차를 히트맵 안에서 없앨 수 있다고 주장 — SimCC 수치 자체 반박은 없음"
+    },
+    "valid_at": "2022",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_104",
+    "text": "RTMPose(SimCC 머리)는 COCO 에서 RTMPose-s 72.2 AP, RTMPose-m 75.8 AP (flip 포함 val)",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_16",
+      "v_18"
+    ],
+    "counter_search": {
+      "query": "RTMPose-m 75.8 AP COCO val reproduce lower accuracy issue test-dev discrepancy",
+      "urls": [
+        "https://arxiv.org/html/2312.07526v2"
+      ],
+      "summary": "RTMO 는 RTMPose 와 같은 수준이라고만 함 — 반박 없음. 논문 표의 검출기별 값은 75.3~75.7 / 71.1"
+    },
+    "valid_at": "2023-03-13",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_105",
+    "text": "C2F-Seg 는 보이는 마스크를 입력으로 받아 모양 사전(벡터 양자화)으로 가려진 부분까지 완성한다. KINS mIoU 전체 82.22 / 가려진 부분 53.60 (보이는 마스크 후처리 포함)",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_22",
+      "v_24"
+    ],
+    "counter_search": {
+      "query": "C2F-Seg amodal segmentation KINS reproduction lower results issue limitations",
+      "urls": [
+        "https://github.com/amazon-science/c2f-seg/issues/10"
+      ],
+      "summary": "관리자 답: 보고값은 보이는 마스크 후처리를 쓴 결과. 후처리 없이 가려진 부분 0.5510"
+    },
+    "valid_at": "2023-08-31",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_106",
+    "text": "Yang 외(2024, 토마토)는 사람이 그린 가려진 모양 정답 없이(보이는 마스크만으로) 학습해 합성 가림 시험에서 모양 mIoU 94.13%, 가려진 부분 mIoU 57.79%",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_28",
+      "v_29"
+    ],
+    "counter_search": {
+      "query": "tomato amodal segmentation synthetic occlusion without amodal annotation limitations invisible region accuracy low",
+      "urls": [
+        "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1664718/full"
+      ],
+      "summary": "CGA-ASNet 은 이런 자기 생성 라벨이 실제 모양과 다를 수 있다고 지적 — 수치 반박은 아님. 시험은 합성 가림"
+    },
+    "valid_at": "2024-06-13",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_107",
+    "text": "pix2gestalt(확산 모델, 합성 가림 쌍으로 학습)는 COCO-A 를 학습에 쓰지 않고(zero-shot) 가려진 모양 mIoU 82.87 (SAM 67.21) 이지만, 다른 데이터(KINS)에서는 39.2 로 떨어진다는 후속 보고가 있다",
+    "risk": "high",
+    "claim_type": "numeric",
+    "source_ids": [
+      "v_32",
+      "v_35",
+      "v_37"
+    ],
+    "counter_search": {
+      "query": "pix2gestalt limitations failure cases amodal segmentation diffusion hallucination comparison outperforms",
+      "urls": [
+        "https://arxiv.org/html/2503.18947"
+      ],
+      "summary": "Lee 외 2025: 분포가 다른 데이터에서 성능 저하(KINS 39.2 vs 60.4), 환각 가능"
+    },
+    "valid_at": "2024-06",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  },
+  {
+    "claim_id": "clm_108",
+    "text": "Feldmann 외(2020)는 딸기 6,874개의 모양을 타원 푸리에 서술자와 PCA(EigenFruit)로 수치화했다",
+    "risk": "normal",
+    "claim_type": "descriptive",
+    "source_ids": [
+      "v_38",
+      "v_39"
+    ],
+    "valid_at": "2020-04-30",
+    "status": "verified",
+    "status_reason": "ok",
+    "primary_source": true
+  }
+]
