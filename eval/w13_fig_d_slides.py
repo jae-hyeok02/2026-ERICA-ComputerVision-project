@@ -39,7 +39,7 @@ def fig(w=16, h=9):
 
 def save(f, name):
     OUT.mkdir(parents=True, exist_ok=True)
-    f.savefig(OUT / name)
+    f.savefig(OUT / name, bbox_inches="tight", pad_inches=0.12)        # 위아래 빈 띠 없이 (덱에서 그림을 꽉 채우게)
     plt.close(f)
     print("->", OUT / name)
 
