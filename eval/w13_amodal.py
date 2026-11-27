@@ -275,6 +275,50 @@ def main(what):
                                                 ensure_ascii=False, indent=1), encoding="utf-8")
         for k, v in C.items():
             print(k, v["n"], round(v["diff"], 3), [round(x, 3) for x in v["ci"]])
+    elif what == "trials":
+        # 발표 그림의 근거용: 'ci' 와 같은 표본(검증셋 시드 200)의 시험별 값 + 방법별 평균의 95% 구간(딸기 단위 부트스트랩 2,000번)
+        par = to_np(json.loads((OUT / "params.json").read_text(encoding="utf-8")))
+        base = full_berries("val")
+        S = make_samples(base, 200, per=6)
+        meths = ["none", "hull12", "ellipse13", "shape13"]
+        with ProcessPoolExecutor(4) as ex:
+            rs = run_all(S, base, meths, par, ex)
+        occ = [i for i, s in enumerate(S) if s["kind"] != "full"]
+        full = [i for i, s in enumerate(S) if s["kind"] == "full"]
+        groups = defaultdict(list)
+        for i in occ:
+            groups[S[i]["bi"]].append(i)
+        keys = sorted(groups)
+        rng = np.random.default_rng(0)
+        boots = [np.concatenate([groups[keys[j]] for j in rng.integers(len(keys), size=len(keys))]) for _ in range(2000)]
+        tv = np.array([s["tv"] for s in S])
+        T = dict(n_berries=len(base), n_occluded=len(occ), bi=[s["bi"] for s in S], kind=[s["kind"] for s in S], tv=tv.tolist(), methods={})
+        for m in meths:
+            iou = np.array([r["iou"] for r in rs[m]])
+            c = float(np.median([rs[m][i]["est"] for i in full]))
+            err = np.abs(np.clip(np.array([r["est"] for r in rs[m]]) / c, 0, 1) - tv)
+            q = dict(iou=iou.tolist(), vis_err=err.tolist(), dlen=[r["dlen"] for r in rs[m]], vis_c=c)
+
+            def ci(a, idx):
+                v = [float(a[b[np.isin(b, idx)]].mean()) for b in boots]
+                return [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
+            oc = np.array(occ)
+            q["iou_mean"], q["iou_ci"] = float(iou[oc].mean()), ci(iou, oc)
+            q["vis_mean"], q["vis_ci"] = float(err[oc].mean()), ci(err, oc)
+            q["iou_full"] = float(iou[full].mean())
+            q["bins"] = []
+            for lo, hi in BINS:
+                ii = np.array([i for i in occ if lo <= tv[i] < hi])
+                q["bins"].append(dict(lo=lo, hi=hi, n=len(ii), iou=float(iou[ii].mean()), iou_ci=ci(iou, ii)))
+            T["methods"][m] = q
+        a, b = np.array(T["methods"]["shape13"]["iou"])[occ], np.array(T["methods"]["hull12"]["iou"])[occ]
+        T["shape13_beats_hull12"] = dict(n=len(occ), better=int((a > b).sum()), same=int((a == b).sum()), worse=int((a < b).sum()))
+        (OUT / "trials.json").write_text(json.dumps(T, ensure_ascii=False), encoding="utf-8")
+        for m in meths:
+            q = T["methods"][m]
+            print(m, round(q["iou_mean"], 3), [round(x, 3) for x in q["iou_ci"]], "vis", round(q["vis_mean"], 3), [round(x, 3) for x in q["vis_ci"]],
+                  [(bb["n"], round(bb["iou"], 3), [round(x, 3) for x in bb["iou_ci"]]) for bb in q["bins"]])
+        print("shape13 vs hull12", T["shape13_beats_hull12"])
 
 
 if __name__ == "__main__":

@@ -156,23 +156,45 @@ def prior():
 
 
 def result():
-    M = json.loads((DM / "metrics.json").read_text(encoding="utf-8"))["val"]["methods"]
+    """평균 막대 + 95% 구간(딸기 단위 부트스트랩) + 시험마다 비교(점 하나 = 시험 하나). 출처 trials.json (eval/w13_amodal.py trials)."""
+    T = json.loads((DM / "trials.json").read_text(encoding="utf-8"))
     C = json.loads((DM / "ci.json").read_text(encoding="utf-8"))["pairs"]
     ms = ["none", "hull12", "ellipse13", "shape13"]
-    cols = [("모양 IoU (클수록 좋음)", "iou", "{:.3f}", 1.0), ("가시율 오차 (작을수록 좋음)", "vis_mae", "{:.3f}", 0.32), ("길이 오차 (작을수록 좋음)", "dlen", "{:.1%}", 0.105)]
+    Q = T["methods"]
+    cols = [("모양 IoU (클수록 좋음)", "iou", "{:.3f}", 1.0), ("가시율 오차 (작을수록 좋음)", "vis", "{:.3f}", 0.32)]
     f = fig()
     for j, (t, k, fm, top) in enumerate(cols):
-        ax = f.add_axes([0.05 + j * 0.325, 0.2, 0.27, 0.62])
-        v = [M[m][k] for m in ms]
+        ax = f.add_axes([0.05 + j * 0.31, 0.2, 0.255, 0.62])
+        v = [Q[m][f"{k}_mean"] for m in ms]
+        lo = [Q[m][f"{k}_mean"] - Q[m][f"{k}_ci"][0] for m in ms]
+        hi = [Q[m][f"{k}_ci"][1] - Q[m][f"{k}_mean"] for m in ms]
         ax.bar(range(4), v, 0.66, color=[COL[m] for m in ms], zorder=3)
+        ax.errorbar(range(4), v, yerr=[lo, hi], fmt="none", ecolor=INK, elinewidth=2.5, capsize=8, zorder=4)
         for x, y in enumerate(v):
-            ax.text(x, y + top * 0.015, fm.format(y), ha="center", fontsize=22, color=INK, fontweight="bold" if ms[x] == "shape13" else "normal")
-        ax.set_ylim(0, top * 1.12)
+            ax.text(x, y + hi[x] + top * 0.02, fm.format(y), ha="center", fontsize=22, color=INK, fontweight="bold" if ms[x] == "shape13" else "normal")
+        ax.set_ylim(0, top * 1.14)
         ax.set_xticks([])
         ax.set_yticks([])
         ax.spines["left"].set_visible(False)
         ax.set_title(t, fontsize=23, color=INK, fontweight="bold", loc="left", pad=12)
-    xs = [0.05, 0.22, 0.48, 0.74]
+    # 시험마다 비교: 가로 = 타원 피팅, 세로 = 딸기 모양. 대각선 위 = 딸기 모양이 더 정확
+    occ = [i for i, k in enumerate(T["kind"]) if k != "full"]
+    a, b = np.array(Q["hull12"]["iou"])[occ], np.array(Q["shape13"]["iou"])[occ]
+    w = T["shape13_beats_hull12"]
+    ax = f.add_axes([0.70, 0.2, 0.27 * 9 / 16, 0.62])
+    ax.scatter(a, b, s=9, color=TEAL, alpha=0.35, linewidths=0, zorder=3)
+    ax.plot([0.2, 1], [0.2, 1], color=INK, lw=2, ls=(0, (5, 3)), zorder=4)
+    ax.set_xlim(0.2, 1)
+    ax.set_ylim(0.2, 1)
+    ax.set_xticks([0.4, 0.6, 0.8, 1.0])
+    ax.set_yticks([0.4, 0.6, 0.8, 1.0])
+    ax.tick_params(labelsize=16, length=0)
+    ax.set_xlabel("타원 피팅 IoU", fontsize=18)
+    ax.set_ylabel("딸기 모양 IoU", fontsize=18)
+    ax.text(0.98, 0.24, f"대각선 위 = 딸기 모양이 더 정확\n{w['better']:,} / {w['n']:,}번 ({100 * w['better'] / w['n']:.0f}%)", fontsize=17, color=INK, va="bottom", ha="right",
+            fontweight="bold", zorder=6, bbox=dict(facecolor=F.BG, edgecolor="none", pad=3))
+    ax.set_title("시험마다 비교", fontsize=23, color=INK, fontweight="bold", loc="left", pad=12)
+    xs = [0.05, 0.19, 0.33, 0.50]
     for q, m in enumerate(ms):
         f.add_artist(plt.Rectangle((xs[q], 0.1), 0.018, 0.035, color=COL[m], transform=f.transFigure))
         f.text(xs[q] + 0.025, 0.117, KO[m], fontsize=19, color=INK, va="center")
@@ -186,24 +208,28 @@ def bins():
     M = json.loads((DM / "metrics.json").read_text(encoding="utf-8"))["val"]["methods"]
     C = json.loads((DM / "ci.json").read_text(encoding="utf-8"))["pairs"]
     ms = ["none", "hull12", "ellipse13", "shape13"]
-    lab = ["25~50%", "50~70%", "70~85%", "85~98%"]
+    T = json.loads((DM / "trials.json").read_text(encoding="utf-8"))["methods"]
+    lab = [f"{a}\n({b['n']}번)" for a, b in zip(["25~50%", "50~70%", "70~85%", "85~98%"], T["hull12"]["bins"])]
     f = fig()
-    ax = f.add_axes([0.08, 0.18, 0.62, 0.72])
-    for m in ms:
+    ax = f.add_axes([0.08, 0.2, 0.62, 0.7])
+    for q, m in enumerate(ms):
         y = [b["iou"] for b in M[m]["bins"]]
-        ax.plot(range(4), y, "-o", color=COL[m], lw=5 if m == "shape13" else 3.5, ms=13, zorder=3, label=KO[m])
+        lo = [b["iou"] - b["iou_ci"][0] for b in T[m]["bins"]]
+        hi = [b["iou_ci"][1] - b["iou"] for b in T[m]["bins"]]
+        xx = np.arange(4) + (q - 1.5) * 0.04                      # 겹치지 않게 살짝 옆으로
+        ax.errorbar(xx, y, yerr=[lo, hi], fmt="-o", color=COL[m], lw=5 if m == "shape13" else 3.5, ms=13, elinewidth=2.5, capsize=6, zorder=3, label=KO[m])
     ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False, fontsize=21, labelcolor=INK)
     c = C["shape13-hull12@0.25-0.5"]
     y0, y1 = M["hull12"]["bins"][0]["iou"], M["shape13"]["bins"][0]["iou"]
-    ax.annotate("", xy=(0, y1), xytext=(0, y0), arrowprops=dict(arrowstyle="<->", color=INK, lw=2.5))
+    ax.annotate("", xy=(-0.16, y1), xytext=(-0.16, y0), arrowprops=dict(arrowstyle="<->", color=INK, lw=2.5))
     if not CLEAN:                                   # 발표용(CLEAN)에서는 제목이 +0.092 를 말하고 구간은 노트로 → 그림 안 설명을 뺀다
         ax.text(0.1, y0 - 0.05, f"딸기 모양이 타원 피팅보다 +{c['diff']:.3f}\n(95% +{c['ci'][0]:.3f} ~ +{c['ci'][1]:.3f})", va="top", fontsize=20, color=INK,
                 bbox=dict(facecolor=F.BG, edgecolor="none", pad=4), zorder=5)
-    ax.set_xticks(range(4), lab, fontsize=23, color=INK)
-    ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=22)
+    ax.set_xticks(range(4), lab, fontsize=21, color=INK)
+    ax.set_xlabel("보이는 비율 (작을수록 많이 가림) · 세로 막대 = 95% 구간", fontsize=21)
     ax.set_ylabel("모양 IoU", fontsize=22)
     ax.set_ylim(0.38, 0.97)
-    ax.set_xlim(-0.3, 3.1)
+    ax.set_xlim(-0.35, 3.2)
     ax.yaxis.grid(True, color=GRID, zorder=0)
     ax.tick_params(length=0)
     e = C["ellipse13-hull12@0.25-0.5"]
@@ -429,7 +455,72 @@ def net():
     ax2.legend(handles=hs, loc="upper center", bbox_to_anchor=(0.38, -0.13), ncol=3, frameon=False, fontsize=15, labelcolor=INK, columnspacing=0.8, handletextpad=0.3)
     save(f, "09_net.png")
 
-# ------------------------------------------------------------------ 깊이 (지난주 약속: 깊이 카메라) — 2026-11-27 추가
+# ------------------------------------------------------------------ 타원 피팅 결과 (처음 방법) — 2026-11-27 추가
+def ellipse_res():
+    """타원 피팅만 했을 때의 결과: 가림 정도 구간마다 '타원 피팅 IoU 가 그 구간 중앙값'인 시험 1개(고르는 규칙 고정, 잘 된 것만 고르지 않음)
+    + 구간별 IoU 와 95% 구간(딸기 단위 부트스트랩). 출처 trials.json (eval/w13_amodal.py trials, 'ci' 와 같은 표본)."""
+    import w13_amodal as W
+    T = json.loads((DM / "trials.json").read_text(encoding="utf-8"))
+    Q = T["methods"]["hull12"]
+    par = W.to_np(json.loads((DM / "params.json").read_text(encoding="utf-8")))
+    base = W.full_berries("val")
+    S = W.make_samples(base, 200, per=6)
+    assert len(S) == len(T["tv"]) and all(abs(s["tv"] - t) < 1e-9 for s, t in zip(S, T["tv"]))   # 같은 표본인지 확인
+    iou = np.array(Q["iou"])
+    picks = []
+    for lo, hi in W.BINS[:3]:
+        ii = [i for i, s in enumerate(S) if s["kind"] != "full" and lo <= s["tv"] < hi]
+        ii.sort(key=lambda i: iou[i])
+        picks.append(ii[len(ii) // 2])
+    f = fig()
+    for q, i in enumerate(picks):
+        s = S[i]
+        b = base[s["bi"]]
+        full, vis = b["mask"], s["vis"]
+        img = cv2.cvtColor(cv2.imread(str(ROOT / b["image"])), cv2.COLOR_BGR2RGB)
+        H, Wd = full.shape
+        canvas = np.zeros((H, Wd, 3), np.uint8)
+        y0, x0 = b["y0"], b["x0"]
+        ys, ye, xs, xe = max(y0, 0), min(y0 + H, img.shape[0]), max(x0, 0), min(x0 + Wd, img.shape[1])
+        canvas[ys - y0:ye - y0, xs - x0:xe - x0] = img[ys:ye, xs:xe]
+        occ = full & ~vis
+        canvas[occ] = (0.35 * canvas[occ] + 0.65 * np.array([120, 140, 110])).astype(np.uint8)
+        r = W.restore("hull12", vis, par)
+        F.outline(canvas, full, (255, 255, 255), 3, dash=True)
+        F.outline(canvas, r, F.rgb(BLUE), 5)
+        yy, xx = np.nonzero(full | r)
+        sw = int(1.35 * max(np.ptp(yy), np.ptp(xx)))               # 세 예시를 같은 크기 세로 직사각형(3:4)으로 — 슬라이드 높이를 채운다
+        sh = sw * 4 // 3
+        cy, cx = (yy.min() + yy.max()) // 2, (xx.min() + xx.max()) // 2
+        pad = np.zeros((H + 2 * sh, Wd + 2 * sh, 3), np.uint8)
+        pad[sh:sh + H, sh:sh + Wd] = canvas
+        crop = pad[cy - sh // 2 + sh: cy + sh // 2 + sh, cx - sw // 2 + sh: cx + sw // 2 + sh]
+        ax = f.add_axes([0.01 + q * 0.2, 0.16, 0.19, 0.19 * 16 / 9 * 4 / 3])
+        ax.imshow(crop, interpolation="bicubic")
+        ax.axis("off")
+        ax.set_title(f"보이는 부분 {100 * s['tv']:.0f}%", fontsize=21, color=INK, fontweight="bold", pad=10)
+        ax.text(0.5, -0.06, f"IoU {iou[i]:.2f}", transform=ax.transAxes, ha="center", va="top", fontsize=28, fontweight="bold", color=BLUE)
+    f.text(0.01, 0.73, "흰 점선 = 원래(정답) 모양 · 파랑 = 타원 피팅 · 회녹색 = 일부러 가린 부분", fontsize=19, color=INK)
+    ax = f.add_axes([0.64, 0.16, 0.35, 0.6])
+    lab = ["25~50%", "50~70%", "70~85%", "85~98%", "안 가림"]
+    v = [bb["iou"] for bb in Q["bins"]] + [Q["iou_full"]]
+    lo = [bb["iou"] - bb["iou_ci"][0] for bb in Q["bins"]] + [0]
+    hi = [bb["iou_ci"][1] - bb["iou"] for bb in Q["bins"]] + [0]
+    ax.bar(range(5), v, 0.62, color=[BLUE] * 4 + [GRAY], zorder=3)
+    ax.errorbar(range(4), v[:4], yerr=[lo[:4], hi[:4]], fmt="none", ecolor=INK, elinewidth=2.5, capsize=7, zorder=4)
+    for x, y in enumerate(v):
+        ax.text(x, y + hi[x] + 0.015, f"{y:.2f}", ha="center", fontsize=20, color=INK)
+    ax.set_xticks(range(5), [f"{a}\n({b['n']}번)" for a, b in zip(lab[:4], Q["bins"])] + ["안 가림\n(95개)"], fontsize=16, color=INK)
+    ax.set_ylim(0, 1.05)
+    ax.set_yticks([])
+    for sp in ("left", "top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.tick_params(length=0)
+    ax.set_title("타원 피팅 모양 IoU (막대 = 95% 구간)", fontsize=21, color=INK, fontweight="bold", loc="left", pad=12)
+    save(f, "12_ellipse_result.png")
+
+
+# ------------------------------------------------------------------ 깊이 카메라 — 2026-11-27 추가
 DARK = "#1E3D2F"      # 덱의 진한 초록. 방법 색(파랑·주황·청록·보라)과 겹치지 않게 깊이 그림은 진한 초록·회색만 쓴다
 LIGHT = "#cfc9b8"
 
@@ -502,5 +593,5 @@ def depth_cam():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam"]):
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res"]):
         globals()[fn]()
