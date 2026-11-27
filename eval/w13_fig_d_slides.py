@@ -428,7 +428,78 @@ def net():
     ax2.legend(handles=hs, loc="upper center", bbox_to_anchor=(0.38, -0.13), ncol=3, frameon=False, fontsize=15, labelcolor=INK, columnspacing=0.8, handletextpad=0.3)
     save(f, "09_net.png")
 
+# ------------------------------------------------------------------ 깊이 (지난주 약속: 깊이 카메라) — 2026-11-27 추가
+DARK = "#1E3D2F"      # 덱의 진한 초록. 방법 색(파랑·주황·청록·보라)과 겹치지 않게 깊이 그림은 진한 초록·회색만 쓴다
+LIGHT = "#cfc9b8"
+
+
+def depth_err():
+    """사진만 보는 깊이 모델 14종: 실제보다 몇 배 멀게 봤나 / 배율 한 번 맞춘 뒤 거리 오차. 출처 results/week13/depth_analysis.json"""
+    from w13_fig_depth import KOD
+    A = json.loads((ROOT / "results" / "week13" / "depth_analysis.json").read_text(encoding="utf-8"))
+    Mo, Ba = A["models"], A["baseline"]
+    names = sorted(Mo, key=lambda n: Mo[n]["known"]["cal"]["mae"])
+    best = names[0]
+    y = np.arange(len(names))[::-1]
+    f = fig()
+    panels = [("실제보다 몇 배 멀게 봤나", [1 + Mo[n]["known"]["bias"] for n in names], "×{:.1f}", 1.0, "실제 거리"),
+              ("배율을 한 번 맞춘 뒤 거리 오차", [Mo[n]["known"]["cal"]["mae"] for n in names], "{:.0f}mm", Ba["const"]["mae"],
+               f"늘 {100 * Ba['const_m']:.1f}cm 라고 답: {Ba['const']['mae']:.0f}mm")]
+    for j, (t, v, fm, base, bl) in enumerate(panels):
+        ax = f.add_axes([0.25 + j * 0.39, 0.09, 0.3, 0.78])
+        ax.barh(y, v, 0.66, color=[DARK if n == best else GRAY for n in names], zorder=3)
+        for yi, vi, n in zip(y, v, names):
+            ax.text(vi + max(v) * 0.02, yi, fm.format(vi), va="center", fontsize=18, color=INK, zorder=6,
+                    fontweight="bold" if n == best else "normal", bbox=dict(facecolor=F.BG, edgecolor="none", pad=1.5))   # 기준 점선 위에 겹쳐도 읽히게
+        ax.axvline(base, color=INK, lw=2.5, ls=(0, (5, 3)), zorder=4)
+        ax.text(base + max(v) * 0.02, len(names) - 0.1, bl, fontsize=17, color=INK, fontweight="bold", va="bottom")
+        ax.set_yticks(y, [KOD[n] for n in names] if j == 0 else [""] * len(names), fontsize=18, color=INK)
+        ax.set_xlim(0, max(v) * 1.25)
+        ax.set_ylim(-0.7, len(names) + 0.9)
+        ax.set_xticks([])
+        for sp in ("left", "top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.tick_params(length=0)
+        ax.set_title(t, loc="left", fontsize=22, fontweight="bold", color=INK, pad=10)
+    save(f, "10_depth.png")
+
+
+def depth_cam():
+    """깊이 카메라 예: 색 사진 / 깊이 카메라(검은 곳 = 못 잰 곳) + 줄기 449개를 제대로 잰 비율. 출처 depth_analysis.json 'camera'."""
+    import w13_depth_compare as D
+    A = json.loads((ROOT / "results" / "week13" / "depth_analysis.json").read_text(encoding="utf-8"))
+    c = A["camera"]
+    sc = D.scenes()
+    k = next(q for q in (40, 80, 120, 160, 200) if (D.OUT / f"map_dp2-l_{q}.npy").exists())    # depth_maps.png 와 같은 장면
+    img = cv2.cvtColor(cv2.imread(sc[k] + "_rgb.png"), cv2.COLOR_BGR2RGB)
+    gt = np.load(sc[k] + "_rdepth.npy").astype(np.float32) / 1000
+    f = fig()
+    h = 0.62
+    w = h * 9 / 16 * img.shape[1] / img.shape[0]
+    for q, (t, m) in enumerate((("색 사진", img), ("깊이 카메라 — 검은 곳은 못 잰 곳", gt))):
+        ax = f.add_axes([0.02 + q * (w + 0.02), 0.3, w, h])
+        if m.ndim == 3:
+            ax.imshow(m)
+        else:
+            cm = plt.get_cmap("YlGnBu").copy()
+            cm.set_bad("black")
+            ax.imshow(np.ma.masked_where(m < 0.1, m), cmap=cm, vmin=0.15, vmax=0.45)
+        ax.axis("off")
+        ax.set_title(t, fontsize=22, loc="left", color=INK, fontweight="bold", pad=10)
+    ax = f.add_axes([0.02, 0.08, 2 * w + 0.02, 0.1])
+    parts = [(c["ok"], DARK, "제대로 잼", "white"), (c["empty"], GRAY, "비어 있음", INK), (c["background"], LIGHT, "뒤 배경을 잡음", INK)]
+    x0 = 0
+    for n, col, t, tc in parts:
+        ax.barh(0, n, left=x0, color=col, height=0.8)
+        ax.text(x0 + n / 2, 0, f"{t} {n}", ha="center", va="center", fontsize=20, color=tc, fontweight="bold")
+        x0 += n
+    ax.set_xlim(0, c["stems"])
+    ax.axis("off")
+    ax.set_title(f"줄기 {c['stems']}개를 깊이 카메라로 재면", fontsize=22, loc="left", color=INK, fontweight="bold", pad=8)
+    save(f, "11_depth_camera.png")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net"]):
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam"]):
         globals()[fn]()
