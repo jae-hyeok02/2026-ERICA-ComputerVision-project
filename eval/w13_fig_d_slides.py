@@ -2,7 +2,8 @@
 
   python eval/w13_fig_d_slides.py      # → results/week13/d_slides/*.png
 
-색 약속(모든 그림 같음): 12주차 볼록 껍질 타원 = 파랑, 13주차 한쪽 벌점 타원 = 주황, 13주차 딸기 모양 = 청록, 복원 안 함 = 회색.
+색 약속(모든 그림 같음): 타원 피팅 = 파랑, 한쪽 벌점 타원 = 주황, 딸기 모양 = 청록, 복원 안 함 = 회색.
+이름에 주차를 붙이지 않는다 — 12주차 발표에서 타원 피팅은 13주차 예정으로만 말했다(사용자 지시 2026-11-27).
 수치 출처: results/week12/d_view/flip_by_visibility.csv, results/week13/d_amodal/{metrics,ci,value,net}.json
 """
 import csv
@@ -20,7 +21,7 @@ from w13_figs import BLUE, GRID, INK, MUTE, ORANGE, ROOT, TEAL
 OUT = ROOT / "results" / "week13" / "d_slides"
 GRAY = "#9a9d8f"
 COL = {"none": GRAY, "hull12": BLUE, "ellipse13": ORANGE, "shape13": TEAL}
-KO = {"none": "복원 안 함", "hull12": "12주차 볼록 껍질 타원", "ellipse13": "13주차 한쪽 벌점 타원", "shape13": "13주차 딸기 모양"}
+KO = {"none": "복원 안 함", "hull12": "타원 피팅", "ellipse13": "한쪽 벌점 타원", "shape13": "딸기 모양"}
 DM = ROOT / "results" / "week13" / "d_amodal"
 plt.rcParams.update({"font.size": 22})
 
@@ -144,7 +145,7 @@ def prior():
     note(f, 0.24, 0.035, "끝이 좁은 원뿔꼴 → 타원으로는 끝과 어깨가 안 맞는다", ha="center", fontsize=21, color=INK)
     for j in range(2):
         ax2 = f.add_axes([0.5 + j * 0.25, 0.2, 0.22, 0.62])
-        for k, c, ls in ((-2, MUTE, (0, (5, 3))), (0, TEAL, "-"), (2, MUTE, "-")):      # 주황은 13주차 타원 색이라 쓰지 않는다
+        for k, c, ls in ((-2, MUTE, (0, (5, 3))), (0, TEAL, "-"), (2, MUTE, "-")):      # 주황은 한쪽 벌점 타원 색이라 쓰지 않는다
             x, y = xy(mean + k * sd[j] * modes[j])
             ax2.plot(x, y, color=c, lw=4 if k == 0 else 3, ls=ls)
         ax2.set_aspect("equal")
@@ -176,7 +177,7 @@ def result():
         f.add_artist(plt.Rectangle((xs[q], 0.1), 0.018, 0.035, color=COL[m], transform=f.transFigure))
         f.text(xs[q] + 0.025, 0.117, KO[m], fontsize=19, color=INK, va="center")
     c = C["shape13-hull12@0.25-0.98"]
-    note(f, 0.05, 0.03, f"검증 사진 95개 × 가림 18가지 = 1,710번 · 딸기 모양이 12주차보다 IoU {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f}) · 정답: 원래 마스크를 잘라 만든 합성 가림",
+    note(f, 0.05, 0.03, f"검증 사진 95개 × 가림 18가지 = 1,710번 · 딸기 모양이 타원 피팅보다 IoU {c['diff']:+.3f} (95% {c['ci'][0]:+.3f} ~ {c['ci'][1]:+.3f}) · 정답: 원래 마스크를 잘라 만든 합성 가림",
            fontsize=16, color=MUTE)
     save(f, "04_result.png")
 
@@ -196,7 +197,7 @@ def bins():
     y0, y1 = M["hull12"]["bins"][0]["iou"], M["shape13"]["bins"][0]["iou"]
     ax.annotate("", xy=(0, y1), xytext=(0, y0), arrowprops=dict(arrowstyle="<->", color=INK, lw=2.5))
     if not CLEAN:                                   # 발표용(CLEAN)에서는 제목이 +0.092 를 말하고 구간은 노트로 → 그림 안 설명을 뺀다
-        ax.text(0.1, y0 - 0.05, f"딸기 모양이 12주차보다 +{c['diff']:.3f}\n(95% +{c['ci'][0]:.3f} ~ +{c['ci'][1]:.3f})", va="top", fontsize=20, color=INK,
+        ax.text(0.1, y0 - 0.05, f"딸기 모양이 타원 피팅보다 +{c['diff']:.3f}\n(95% +{c['ci'][0]:.3f} ~ +{c['ci'][1]:.3f})", va="top", fontsize=20, color=INK,
                 bbox=dict(facecolor=F.BG, edgecolor="none", pad=4), zorder=5)
     ax.set_xticks(range(4), lab, fontsize=23, color=INK)
     ax.set_xlabel("보이는 비율 (작을수록 많이 가림)", fontsize=22)
@@ -246,7 +247,7 @@ def real():
         ax = f.add_axes([0.02 + q * 0.245, 0.14, 0.23, 0.78])
         ax.imshow(crop, interpolation="bicubic")
         ax.axis("off")
-    note(f, 0.02, 0.05, "흰 선 = 보이는 딸기 · 파랑 = 12주차 타원 · 청록 = 13주차 딸기 모양 · 검증 사진, 가린 정도 순으로 고르게 뽑음 · 정답 없음(눈으로 확인)", fontsize=17, color=MUTE)
+    note(f, 0.02, 0.05, "흰 선 = 보이는 딸기 · 파랑 = 타원 피팅 · 청록 = 딸기 모양 · 검증 사진, 가린 정도 순으로 고르게 뽑음 · 정답 없음(눈으로 확인)", fontsize=17, color=MUTE)
     save(f, "06_real.png")
 
 
@@ -256,8 +257,8 @@ def value():
         return
     V = json.loads(p.read_text(encoding="utf-8"))["train"]
     S = V["strategies"]
-    rows = [("median_all", "지금: 모든 프레임 중앙값", GRAY), ("max_est_hull12", "12주차 D로 가장 잘 보이는 1장", BLUE),
-            ("max_est_shape13", "13주차 D로 가장 잘 보이는 1장", TEAL), ("max_true_vis", "(상한) 정답 가시율로 고른 1장", MUTE)]
+    rows = [("median_all", "지금: 모든 프레임 중앙값", GRAY), ("max_est_hull12", "타원 피팅 D로 가장 잘 보이는 1장", BLUE),
+            ("max_est_shape13", "딸기 모양 D로 가장 잘 보이는 1장", TEAL), ("max_true_vis", "(상한) 정답 가시율로 고른 1장", MUTE)]
     f = fig()
     for j, (k, t) in enumerate((("false_ripe_n", "덜 익은 딸기를 '완숙'이라 함 (개)"), ("miss", "완숙을 놓침 (개)"))):
         ax = f.add_axes([0.33 + j * 0.35, 0.2, 0.27, 0.62])
@@ -273,14 +274,14 @@ def value():
     n = S["median_all"]
     d = V["vs_median_all"]["max_est_shape13"]
     h = V["vs_median_all"]["max_est_hull12"]
-    note(f, 0.03, 0.075, f"12주차 여러 프레임 합성 실험과 같은 방식 · 딸기마다 8프레임 · 학습 사진 완숙 {n['n_pos']}개 · 덜 익음 {n['n_neg']:,}개", fontsize=16, color=MUTE)
-    note(f, 0.03, 0.03, f"지금 방식과 J 차이: 12주차 D {h['diff']:+.3f} (95% {h['ci'][0]:+.3f} ~ {h['ci'][1]:+.3f}) · 13주차 D {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f})",
+    note(f, 0.03, 0.075, f"여러 프레임 합성 실험(eval/w13_d_value.py) · 딸기마다 8프레임 · 학습 사진 완숙 {n['n_pos']}개 · 덜 익음 {n['n_neg']:,}개", fontsize=16, color=MUTE)
+    note(f, 0.03, 0.03, f"지금 방식과 J 차이: 타원 피팅 D {h['diff']:+.3f} (95% {h['ci'][0]:+.3f} ~ {h['ci'][1]:+.3f}) · 딸기 모양 D {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f})",
            fontsize=16, color=MUTE)
     save(f, "07_value.png")
 
 
 def pick_example():
-    """method() 와 같은 규칙: 잎 가림·보이는 비율 45~65% 중 개선폭(딸기 모양 - 12주차)이 중앙값인 검증 표본."""
+    """method() 와 같은 규칙: 잎 가림·보이는 비율 45~65% 중 개선폭(딸기 모양 - 타원 피팅)이 중앙값인 검증 표본."""
     import w13_amodal as W
     par = W.to_np(json.loads((DM / "params.json").read_text(encoding="utf-8")))
     base = W.full_berries("val")
@@ -372,8 +373,8 @@ def real4():
         ax.imshow(crop, interpolation="bicubic")
         ax.axis("off")
     f.text(0.02, 0.955, "흰 선 = 보이는 부분", fontsize=21, color=INK, va="center")
-    f.text(0.3, 0.955, "파랑 = 12주차 타원", fontsize=21, color=BLUE, va="center", fontweight="bold")
-    f.text(0.58, 0.955, "청록 = 13주차 딸기 모양", fontsize=21, color=TEAL, va="center", fontweight="bold")
+    f.text(0.3, 0.955, "파랑 = 타원 피팅", fontsize=21, color=BLUE, va="center", fontweight="bold")
+    f.text(0.58, 0.955, "청록 = 딸기 모양", fontsize=21, color=TEAL, va="center", fontweight="bold")
     save(f, "06_real.png")
 
 
@@ -389,7 +390,7 @@ def net():
     lab = ["25~50%", "50~70%", "70~85%", "85~98%"]
     f = fig()
     ax = f.add_axes([0.07, 0.17, 0.4, 0.66])
-    for k, c, t in (("shape13", TEAL, "13주차 딸기 모양"), ("net", NETC, "학습망 (U-Net)")):
+    for k, c, t in (("shape13", TEAL, "딸기 모양"), ("net", NETC, "학습망 (U-Net)")):
         y = [bb["iou"] for bb in V[k]["bins"]]
         ax.plot(range(4), y, "-o", color=c, lw=4.5, ms=12, label=t, zorder=3)
     ax.set_xticks(range(4), lab, fontsize=20, color=INK)
