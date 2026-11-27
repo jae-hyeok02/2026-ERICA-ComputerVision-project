@@ -591,7 +591,72 @@ def depth_cam():
     save(f, "11_depth_camera.png")
 
 
+def extra3():
+    """부록: 조사 문서의 남은 후보 3개 — σ 0.1 크롭 모델 대비 절단점 오차 중앙값 차이와 95% 구간(짝지은 bootstrap).
+    출처 results/week13/{next,tile_v2,rtmpose,c_final_sigk}.json. 진한 초록 = 개선 후보와 그 확인, 회색 = 나머지."""
+    from matplotlib.transforms import blended_transform_factory as blend
+    R = ROOT / "results" / "week13"
+    nx = json.loads((R / "next.json").read_text(encoding="utf-8"))["variants"]
+    tl = json.loads((R / "tile_v2.json").read_text(encoding="utf-8"))["tile2_minus_c384s01"]["median"]
+    rt = json.loads((R / "rtmpose.json").read_text(encoding="utf-8"))
+    ck = R / "c_final_sigk.json"
+
+    def verdict(ci, better, same, worse):
+        return better if ci[1] < 0 else (worse if ci[0] > 0 else same)
+    rows = [("h", "키포인트별 σ   (지금: 절단점 0.1 · 꽃받침 0.1)")]
+    for k, (a, b) in (("k005", (0.05, 0.1)), ("k007", (0.07, 0.1)), ("k1015", (0.1, 0.15)), ("k007k1015", (0.07, 0.15))):
+        m = nx[k]["vs_c384s01"]["median"]
+        rows.append(("d", f"절단점 {a} · 꽃받침 {b}", m["diff"], m["ci"], k == "k007k1015", verdict(m["ci"], "개선 후보", "차이 없음", "나빠짐"), 4))
+    if ck.exists():
+        c = json.loads(ck.read_text(encoding="utf-8"))
+        e, v = c["external"]["diff_median"], c["val"]["diff_median"]
+        rows.append(("d", f"  └ 새 농장 사진 {c['external']['n']}개", e["diff"], e["ci"], e["ci"][1] < 0, verdict(e["ci"], "확인됨", "확인 안 됨", "나빠짐"), 4))
+        rows.append(("d", f"  └ 검증셋 {c['val']['n_visible']}개", v["diff"], v["ci"], False, "방향만", 4))
+    rows += [("h", "타일 다시 학습"), ("d", "5×4 조각 · σ 0.1", tl["diff"], tl["ci"], False, verdict(tl["ci"], "개선", "크롭만큼", "나빠짐"), 4),
+             ("h", "RTMPose-s")]
+    for n, t in (("rtms", "미리 정한 설정"), ("rtms_nf", "좌우 뒤집기 뺌 (사후)")):
+        m = rt[f"{n}_minus_c384s01"]["median"]
+        rows.append(("d", t, m["diff"], m["ci"], False, verdict(m["ci"], "RTMPose 가 낫다", "차이 없음", "YOLO 가 낫다"), 3))
+    lo, hi = -0.03, 0.032                              # 검증셋 22개 구간 끝(+0.030)까지 보이게
+    f = fig(16, 9)
+    ax = f.add_axes([0.3, 0.13, 0.33, 0.85])
+    ys = np.arange(len(rows))[::-1].astype(float)
+    tr = blend(ax.transAxes, ax.transData)
+    ax.axvline(0, color=INK, lw=1.5, zorder=1)
+    for y, r in zip(ys, rows):
+        if r[0] == "h":
+            ax.text(-0.9, y, r[1], transform=tr, fontsize=21, fontweight="bold", color=INK, va="center", ha="left",
+                    bbox=dict(facecolor=F.BG, edgecolor="none", pad=2), zorder=5)
+            continue
+        _, lab, d, ci, hl, vd, nd = r
+        col = DARK if hl else GRAY
+        fw = "bold" if hl else "normal"
+        ax.text(-0.03, y, lab, transform=tr, fontsize=19, color=INK, va="center", ha="right", fontweight=fw)
+        if ci[0] > hi:                                   # 범위 밖(RTMPose): 오른쪽 끝에 화살표로 표시
+            ax.annotate("", xy=(hi, y), xytext=(hi - 0.012, y), arrowprops=dict(arrowstyle="-|>", color=col, lw=3, mutation_scale=28), zorder=3)
+        else:
+            ax.plot([ci[0], min(ci[1], hi)], [y, y], color=col, lw=4, solid_capstyle="round", zorder=2)
+            ax.plot(d, y, "o", color=col, ms=15, zorder=3)
+        fmt = f"{{:+.{nd}f}}"
+        ax.text(1.04, y, f"{fmt.format(d)}  ({fmt.format(ci[0])} ~ {fmt.format(ci[1])})", transform=tr, fontsize=18, color=INK,
+                va="center", ha="left", fontweight=fw)
+        ax.text(1.9, y, vd, transform=tr, fontsize=19, color=col if hl else INK, va="center", ha="left", fontweight="bold")
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_yticks([])
+    ax.set_xticks([-0.02, 0, 0.02], ["-0.02", "0", "+0.02"], fontsize=18, color=INK)
+    for s in ("left", "right", "top"):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.set_xlabel("σ 0.1 크롭 모델과의 오차 중앙값 차이", fontsize=17, color=INK, labelpad=8)
+    ax.text(0, -0.11, "← 더 정확", transform=ax.transAxes, fontsize=17, color=INK, ha="left", va="top")
+    ax.text(1, -0.11, "더 부정확 →", transform=ax.transAxes, fontsize=17, color=INK, ha="right", va="top")
+    ax.text(1.04, len(rows) - 0.1, "차이  (95% 구간)", transform=tr, fontsize=17, color=MUTE, va="bottom", ha="left")
+    ax.text(1.9, len(rows) - 0.1, "판정", transform=tr, fontsize=17, color=MUTE, va="bottom", ha="left")
+    save(f, "13_extra3.png")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res"]):
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res", "extra3"]):
         globals()[fn]()
