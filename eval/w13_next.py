@@ -10,6 +10,9 @@
  E1 여백   딸기 위 여백 MT ∈ {0.5, 1.5}배 (지금 1.0). 옆 0.5w · 아래 0.2h · σ 0.1 · 나머지 학습 설정은 c384s01 과 같다.
            MT 0.5 는 절단점이 크롭 밖으로 나가 '안 보임'으로 적히는 경우가 생기므로 그 수를 함께 센다.
  E2 σ      σ ∈ {0.05, 0.2} (지금 0.1), 여백 1.0.
+ E2b σ 키포인트별 (2026-11-27 추가, 결과 보기 전에 정함) — 절단점 K0 는 정밀하게, 꽃받침 K1 은 보조라 느슨해도 된다는 가설.
+           (K0, K1) ∈ {(0.05, 0.1), (0.07, 0.1), (0.1, 0.15), (0.07, 0.15)}, 여백 1.0, 나머지는 c384s01 과 같다. 채택 규칙은 위와 같고,
+           네 개를 비교하므로 하나가 우연히 구간을 넘을 수 있다 — 그때도 '개선 후보'로만 적고 새 표본 확인 전에는 바꾸지 않는다.
  채택 규칙  c384s01(여백 1.0 · σ 0.1)을 그대로 둔다. 변형이 오차 중앙값에서 c384s01 을 이기고 짝지은 95% 구간이 전부 0 아래일 때만
            '개선 후보'로 적는다. 그때도 최종 후보 재학습은 12/8 일정에 맞춰 팀이 정한다. 아니면 '민감도 확인'으로 보고한다.
            같은 3-fold 로 고르고 보고하므로, 이 실험은 새 최적값을 찾는 것이 아니라 지금 값이 버티는지 보는 것이다.
@@ -38,8 +41,10 @@ import w13_report as Rp  # noqa: E402
 OUT = ROOT / "results" / "week13" / "next.json"
 TMP = ROOT / "dataset" / "w13_next_tmp"
 VAR = {"mt05": dict(mt=0.5, sigma=0.1, data="mt05"), "mt15": dict(mt=1.5, sigma=0.1, data="mt15"),
-       "s005": dict(mt=1.0, sigma=0.05, data="mt10"), "s02": dict(mt=1.0, sigma=0.2, data="mt10")}
-GROUP = {"mt": ["mt05", "mt15"], "sig": ["s005", "s02"]}
+       "s005": dict(mt=1.0, sigma=0.05, data="mt10"), "s02": dict(mt=1.0, sigma=0.2, data="mt10"),
+       "k005": dict(mt=1.0, sigma=(0.05, 0.1), data="mt10"), "k007": dict(mt=1.0, sigma=(0.07, 0.1), data="mt10"),
+       "k1015": dict(mt=1.0, sigma=(0.1, 0.15), data="mt10"), "k007k1015": dict(mt=1.0, sigma=(0.07, 0.15), data="mt10")}
+GROUP = {"mt": ["mt05", "mt15"], "sig": ["s005", "s02"], "sigk": ["k005", "k007", "k1015", "k007k1015"]}
 BASE_E = W.EXP["c384s01"]
 
 
@@ -72,8 +77,14 @@ def run_variant(name, k, rows, fo, norms):
     if (rd / "done.json").exists():
         return False
     d = W.build_crop(rows, fo, 384, "resize")
-    y = d / f"f{k}_sig{cfg['sigma']}.yaml"
-    W.yaml_write(y, d, d / f"f{k}_train.txt", d / f"f{k}_val.txt", cfg["sigma"])
+    sg = cfg["sigma"]
+    if isinstance(sg, tuple):                                  # 키포인트별 σ (K0, K1)
+        y = d / f"f{k}_sig{sg[0]}_{sg[1]}.yaml"
+        W.yaml_write(y, d, d / f"f{k}_train.txt", d / f"f{k}_val.txt")
+        y.write_text(y.read_text(encoding="utf-8") + f"kpt_oks_sigmas: [{sg[0]}, {sg[1]}]\n", encoding="utf-8")
+    else:
+        y = d / f"f{k}_sig{sg}.yaml"
+        W.yaml_write(y, d, d / f"f{k}_train.txt", d / f"f{k}_val.txt", sg)
     idx = [i for i, r in enumerate(rows) if fo[r["image_path"]] == k]
     base = json.loads((W.RUNS / f"p24e100_f{k}" / "done.json").read_text())["preds"]
     det_boxes = {int(i): tuple(v["box"]) for i, v in base.items()}
