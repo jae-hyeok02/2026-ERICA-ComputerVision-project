@@ -593,7 +593,7 @@ def depth_cam():
 
 def extra3():
     """부록: 조사 문서의 남은 후보 3개 — σ 0.1 크롭 모델 대비 절단점 오차 중앙값 차이와 95% 구간(짝지은 bootstrap).
-    출처 results/week13/{next,tile_v2,rtmpose,c_final_sigk}.json. 진한 초록 = 개선 후보와 그 확인, 회색 = 나머지."""
+    출처 results/week13/{next,tile_v2,rtmpose,c_final_sigk}.json. 빨강(덱 강조색) = 개선 후보와 그 확인, 회색 = 나머지."""
     from matplotlib.transforms import blended_transform_factory as blend
     R = ROOT / "results" / "week13"
     nx = json.loads((R / "next.json").read_text(encoding="utf-8"))["variants"]
@@ -618,8 +618,8 @@ def extra3():
         m = rt[f"{n}_minus_c384s01"]["median"]
         rows.append(("d", t, m["diff"], m["ci"], False, verdict(m["ci"], "RTMPose 가 낫다", "차이 없음", "YOLO 가 낫다"), 3))
     lo, hi = -0.03, 0.032                              # 검증셋 22개 구간 끝(+0.030)까지 보이게
-    f = fig(16, 9)
-    ax = f.add_axes([0.3, 0.13, 0.33, 0.85])
+    f = fig(16, 7)                                     # 덱 부록 칸(가로로 긴 칸)을 채우게 낮게
+    ax = f.add_axes([0.3, 0.16, 0.33, 0.8])
     ys = np.arange(len(rows))[::-1].astype(float)
     tr = blend(ax.transAxes, ax.transData)
     ax.axvline(0, color=INK, lw=1.5, zorder=1)
@@ -629,7 +629,7 @@ def extra3():
                     bbox=dict(facecolor=F.BG, edgecolor="none", pad=2), zorder=5)
             continue
         _, lab, d, ci, hl, vd, nd = r
-        col = DARK if hl else GRAY
+        col = "#D7261E" if hl else GRAY                  # 덱 강조색(빨강)과 맞춤
         fw = "bold" if hl else "normal"
         ax.text(-0.03, y, lab, transform=tr, fontsize=19, color=INK, va="center", ha="right", fontweight=fw)
         if ci[0] > hi:                                   # 범위 밖(RTMPose): 오른쪽 끝에 화살표로 표시
@@ -649,14 +649,64 @@ def extra3():
         ax.spines[s].set_visible(False)
     ax.grid(axis="x", color=GRID, lw=1)
     ax.set_xlabel("σ 0.1 크롭 모델과의 오차 중앙값 차이", fontsize=17, color=INK, labelpad=8)
-    ax.text(0, -0.11, "← 더 정확", transform=ax.transAxes, fontsize=17, color=INK, ha="left", va="top")
-    ax.text(1, -0.11, "더 부정확 →", transform=ax.transAxes, fontsize=17, color=INK, ha="right", va="top")
+    ax.text(0, -0.175, "← 더 정확", transform=ax.transAxes, fontsize=17, color=INK, ha="left", va="top")
+    ax.text(1, -0.175, "더 부정확 →", transform=ax.transAxes, fontsize=17, color=INK, ha="right", va="top")
     ax.text(1.04, len(rows) - 0.1, "차이  (95% 구간)", transform=tr, fontsize=17, color=MUTE, va="bottom", ha="left")
     ax.text(1.9, len(rows) - 0.1, "판정", transform=tr, fontsize=17, color=MUTE, va="bottom", ha="left")
     save(f, "13_extra3.png")
 
 
+def pca_k():
+    """부록: 딸기 모양 사전의 주성분 개수 — 학습셋 사후 점검(eval/w13_amodal_k.py). 왼쪽 = 개수별 모양 IoU(세로 막대 = 4개와의 차이 95% 구간),
+    오른쪽 = 누적 설명 분산. 딸기 모양 색(청록), 4개만 진하게."""
+    d = json.loads((DM / "pca_k.json").read_text(encoding="utf-8"))
+    ks = sorted(int(k) for k in d["k"])
+    iou = np.array([d["k"][str(k)]["iou"] for k in ks])
+    b4 = d["k"]["4"]["iou"]
+    lo = np.array([b4 + d["k"][str(k)]["ci"][0] for k in ks])
+    hi = np.array([b4 + d["k"][str(k)]["ci"][1] for k in ks])
+    f = fig(16, 8)
+    ax = f.add_axes([0.07, 0.15, 0.5, 0.72])
+    x = np.arange(len(ks))
+    for q, k in enumerate(ks):
+        c = TEAL if k == 4 else GRAY
+        if k != 4:
+            ax.plot([q, q], [lo[q], hi[q]], color=c, lw=4, solid_capstyle="round", zorder=2)
+        ax.plot(q, iou[q], "o", color=c, ms=20 if k == 4 else 15, zorder=3)
+        ax.text(q, max(iou[q], hi[q]) + 0.003, f"{iou[q]:.3f}", ha="center", fontsize=18, color=TEAL if k == 4 else INK,
+                fontweight="bold" if k == 4 else "normal")
+    i3, i6 = ks.index(3), ks.index(6)
+    ax.axvspan(i3 - 0.4, i6 + 0.4, color=TEAL, alpha=0.08, zorder=0)
+    ax.text((i3 + i6) / 2, 0.836, "3~6개: 4개와 차이 없음", ha="center", fontsize=19, color=TEAL, fontweight="bold")
+    ax.set_xticks(x, [str(k) for k in ks], fontsize=20, color=INK)
+    ax.set_xlabel("주성분 개수 (0 = 평균 모양만)", fontsize=20, color=INK)
+    ax.set_ylabel("모양 IoU", fontsize=20, color=INK)
+    ax.set_ylim(0.83, 0.895)
+    ax.tick_params(axis="y", labelsize=17, colors=INK)
+    for sp in ("right", "top"):
+        ax.spines[sp].set_visible(False)
+    ax.grid(axis="y", color=GRID, lw=1)
+    ax.set_title(f"가린 딸기 {d['n_samples']}건 (학습 사진) · 세로 막대 = 4개와의 차이 95% 구간", fontsize=18, color=INK, loc="left", pad=12)
+    ax2 = f.add_axes([0.66, 0.15, 0.32, 0.72])
+    cv = d["cum_var"]
+    kk = list(range(1, 13))
+    vv = [100 * cv[str(k)] for k in kk]
+    ax2.bar(kk, vv, color=[TEAL if k == 4 else LIGHT for k in kk], width=0.7)
+    ax2.axhline(98, color=INK, lw=1.5, ls="--")
+    ax2.text(0.6, 99.5, "흔한 규칙: 98%", fontsize=17, color=INK, va="bottom")
+    ax2.text(4, vv[3] + 2, f"{vv[3]:.0f}%", ha="center", fontsize=20, color=TEAL, fontweight="bold")
+    ax2.text(12, vv[11] - 7, f"{vv[11]:.0f}%", ha="center", fontsize=17, color=INK)          # 98% 점선과 겹치지 않게 막대 안쪽
+    ax2.set_ylim(0, 108)
+    ax2.set_xticks([1, 4, 8, 12], ["1", "4", "8", "12"], fontsize=18, color=INK)
+    ax2.tick_params(axis="y", labelsize=16, colors=INK)
+    ax2.set_xlabel("주성분 개수", fontsize=20, color=INK)
+    ax2.set_ylabel("설명하는 모양 차이 (누적 %)", fontsize=19, color=INK)
+    for sp in ("right", "top"):
+        ax2.spines[sp].set_visible(False)
+    save(f, "14_pca_k.png")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res", "extra3"]):
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res", "extra3", "pca_k"]):
         globals()[fn]()
