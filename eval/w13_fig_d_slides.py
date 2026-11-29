@@ -706,7 +706,68 @@ def pca_k():
     save(f, "14_pca_k.png")
 
 
+def overfit():
+    """지난주 질문 Q2 이어서 — 과적합이었나. 가중치 24·100 epoch 3-fold 평균.
+    왼쪽 = 점 위치 손실(÷ 가중치, ×1000): 학습 사진(회색) vs 학습에 안 쓴 사진(빨강). 오른쪽 = 학습에 안 쓴 사진의 절단점 오차(10 epoch 마다 체크포인트).
+    출처 runs/w13_abl/p24e100_f*/results.csv(로그) · results/week13/ablation.json(curve)."""
+    import pandas as pd
+    RUN = ROOT / "runs" / "w13_abl"
+    RED = "#D7261E"
+    tr, va = [], []
+    for k in range(3):
+        d = pd.read_csv(RUN / f"p24e100_f{k}" / "results.csv")
+        d.columns = [c.strip() for c in d.columns]
+        tr.append(d["train/pose_loss"].to_numpy() / 24 * 1000)
+        va.append(d["val/pose_loss"].to_numpy() / 24 * 1000)
+    tr, va = np.mean(tr, 0), np.mean(va, 0)
+    ep = np.arange(1, len(tr) + 1)
+    J = json.loads((ROOT / "results" / "week13" / "ablation.json").read_text(encoding="utf-8"))
+    cv = J["runs"]["p24e100"]["curve"]
+    ce = [q["epoch"] for q in cv[0]]
+    cy = np.mean([[q["median"] for q in k] for k in cv], 0)
+    e40 = J["runs"]["p24e40"]["median"]
+    f = fig(16, 7)
+    ax = f.add_axes([0.06, 0.15, 0.5, 0.74])
+    ax.fill_between(ep, tr, va, where=va >= tr, color=RED, alpha=0.08, lw=0)
+    ax.plot(ep, tr, color=GRAY, lw=3, label="학습 사진")
+    ax.plot(ep, va, color=RED, lw=3, label="학습에 안 쓴 사진")
+    ax.axvline(40, color=INK, lw=1.2, ls="--")
+    ax.text(41, 10.6, "40 epoch", fontsize=18, color=INK)
+    im = int(np.argmin(va))
+    ax.annotate(f"{im + 1} epoch 까지 계속 내려감", xy=(im + 1, va[im]), xytext=(55, 6.4), fontsize=19, color=RED, fontweight="bold",
+                arrowprops=dict(arrowstyle="-|>", color=RED, lw=2))
+    ax.text(96, 2.33, "벌어진 틈", fontsize=17, color=RED, ha="center", va="center")
+    ax.set_ylim(0, 11.5)
+    ax.set_xlim(0, 101)
+    ax.set_xlabel("epoch", fontsize=20, color=INK)
+    ax.set_title("점 위치 손실 (÷ 가중치, ×1000)", fontsize=21, color=INK, loc="left", fontweight="bold", pad=12)
+    ax.legend(frameon=False, fontsize=19, loc="upper right")
+    ax.tick_params(labelsize=17, colors=INK)
+    for sp in ("right", "top"):
+        ax.spines[sp].set_visible(False)
+    ax.yaxis.grid(True, color=GRID)
+    ax2 = f.add_axes([0.66, 0.15, 0.32, 0.74])
+    ax2.axvspan(78, 102, color=GRAY, alpha=0.15, lw=0)
+    ax2.text(90, 0.272, "거의 평평", fontsize=17, color=INK, ha="center")
+    ax2.plot(ce, cy, "o-", color=RED, lw=3, ms=10)
+    for e in (40, 100):
+        y = cy[ce.index(e)]
+        ax2.text(e + 3, y + 0.006, f"{y:.3f}", fontsize=20, color=RED, ha="left", fontweight="bold")
+    ax2.axvline(40, color=INK, lw=1.2, ls="--")
+    ax2.set_ylim(0.1, 0.29)
+    ax2.set_xlim(5, 102)
+    ax2.set_xticks([10, 40, 70, 100])
+    ax2.set_xlabel("epoch", fontsize=20, color=INK)
+    ax2.set_title("학습에 안 쓴 사진의 절단점 오차", fontsize=21, color=INK, loc="left", fontweight="bold", pad=12)
+    ax2.tick_params(labelsize=17, colors=INK)
+    for sp in ("right", "top"):
+        ax2.spines[sp].set_visible(False)
+    ax2.yaxis.grid(True, color=GRID)
+    ax2.text(44, 0.106, f"40 epoch 로 따로 학습하면 {e40:.3f}", fontsize=16, color=MUTE)
+    save(f, "15_overfit.png")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res", "extra3", "pca_k"]):
+    for fn in (sys.argv[1:] or ["why", "method", "prior", "result", "bins", "real4", "value", "evalflow", "net", "depth_err", "depth_cam", "ellipse_res", "extra3", "pca_k", "overfit"]):
         globals()[fn]()
