@@ -1,0 +1,206 @@
+{
+ "train": {
+  "shape13_c": 0.9250663129973474,
+  "strategies": {
+   "median_all": {
+    "J": 0.9824923705284413,
+    "ripe_kept_correct": 0.9908675799086758,
+    "false_ripe": 0.008375209380234505,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 10,
+    "ripe_hit_n": 434
+   },
+   "max_true_vis": {
+    "J": 0.998324958123953,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.0016750418760469012,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 2,
+    "ripe_hit_n": 438
+   },
+   "median_tv_0.5": {
+    "J": 0.9818843073816572,
+    "ripe_kept_correct": 0.9885844748858448,
+    "false_ripe": 0.006700167504187605,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 8,
+    "ripe_hit_n": 433
+   },
+   "median_tv_0.7": {
+    "J": 0.9841674124044882,
+    "ripe_kept_correct": 0.9908675799086758,
+    "false_ripe": 0.006700167504187605,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 8,
+    "ripe_hit_n": 434
+   },
+   "median_top_half": {
+    "J": 0.9856129964892958,
+    "ripe_kept_correct": 0.9931506849315068,
+    "false_ripe": 0.007537688442211055,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 9,
+    "ripe_hit_n": 435
+   },
+   "max_est_hull12": {
+    "J": 0.9674973038709529,
+    "ripe_kept_correct": 0.9817351598173516,
+    "false_ripe": 0.01423785594639866,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 17,
+    "ripe_hit_n": 430
+   },
+   "max_est_shape13": {
+    "J": 0.982262912737202,
+    "ripe_kept_correct": 0.9931506849315068,
+    "false_ripe": 0.010887772194304857,
+    "hold": 0.0,
+    "n_pos": 438,
+    "n_neg": 1194,
+    "false_ripe_n": 13,
+    "ripe_hit_n": 435
+   }
+  },
+  "vs_median_all": {
+   "max_true_vis": {
+    "diff": 0.01583258759551176,
+    "ci": [
+     0.006452307027756307,
+     0.027223167006975545
+    ]
+   },
+   "max_est_hull12": {
+    "diff": -0.014995066657488398,
+    "ci": [
+     -0.02995955418261276,
+     -0.0008163265306122547
+    ]
+   },
+   "max_est_shape13": {
+    "diff": -0.00022945779123928478,
+    "ci": [
+     -0.013444678707164459,
+     0.014108675257847382
+    ]
+   }
+  },
+  "vis_mae": {
+   "est_hull12": 0.14006382948707477,
+   "est_shape13": 0.1114173333200717
+  }
+ },
+ "val": {
+  "shape13_c": 0.9403358342265095,
+  "strategies": {
+   "median_all": {
+    "J": 1.0,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.0,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 0,
+    "ripe_hit_n": 39
+   },
+   "max_true_vis": {
+    "J": 1.0,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.0,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 0,
+    "ripe_hit_n": 39
+   },
+   "median_tv_0.5": {
+    "J": 1.0,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.0,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 0,
+    "ripe_hit_n": 39
+   },
+   "median_tv_0.7": {
+    "J": 1.0,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.0,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 0,
+    "ripe_hit_n": 39
+   },
+   "median_top_half": {
+    "J": 1.0,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.0,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 0,
+    "ripe_hit_n": 39
+   },
+   "max_est_hull12": {
+    "J": 0.9743589743589743,
+    "ripe_kept_correct": 0.9743589743589743,
+    "false_ripe": 0.0,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 0,
+    "ripe_hit_n": 38
+   },
+   "max_est_shape13": {
+    "J": 0.99,
+    "ripe_kept_correct": 1.0,
+    "false_ripe": 0.01,
+    "hold": 0.0,
+    "n_pos": 39,
+    "n_neg": 100,
+    "false_ripe_n": 1,
+    "ripe_hit_n": 39
+   }
+  },
+  "vs_median_all": {
+   "max_true_vis": {
+    "diff": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "max_est_hull12": {
+    "diff": -0.02564102564102566,
+    "ci": [
+     -0.08571428571428574,
+     0.0
+    ]
+   },
+   "max_est_shape13": {
+    "diff": -0.010000000000000009,
+    "ci": [
+     -0.030927835051546393,
+     0.0
+    ]
+   }
+  },
+  "vis_mae": {
+   "est_hull12": 0.14928191359510323,
+   "est_shape13": 0.1101227723239723
+  }
+ }
+}

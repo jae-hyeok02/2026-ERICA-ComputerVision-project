@@ -1,0 +1,22 @@
+{
+  "source": "strawberry_farm.mp4",
+  "frames": 1171,
+  "out_fps": 30.0,
+  "model_ms_mean": 195.26153057214668,
+  "model_ms_median": 190.08860000758432,
+  "conf_min": 0.37,
+  "k0_thr": 0.92,
+  "ripe_min": 0.8,
+  "tracks": 68,
+  "tracks_ge5": 41,
+  "detections": 3729,
+  "det_by_key": {
+    "unsure": 238,
+    "unripe": 1069,
+    "hold": 1273,
+    "partial": 113,
+    "cut": 1036
+  },
+  "tracks_with_cut": 5,
+  "decision_changes_total": 67
+}
