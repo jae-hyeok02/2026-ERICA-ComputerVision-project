@@ -55,8 +55,10 @@ ARMS = {
     # 2차 (2026-12-04, R1 결과를 본 뒤 정함 — R1b 는 사후 실험)
     "R2": dict(epochs=200, lrf=0.01, plateau=None),      # 선형 감소를 200 epoch 에 걸쳐
     "R1b": dict(epochs=300, lrf=1.0, plateau=dict(PLATEAU, patience=20, start=100)),   # 100 epoch 까지는 정체 판정 안 함
+    # 3차 (2026-12-04) — 타일 v3(batch 8) 비교용 대조: R0 에서 batch 만 32 → 8
+    "R0b8": dict(epochs=100, lrf=0.01, plateau=None, over=dict(batch=8)),
 }
-COMPARE = [("R0", "R1"), ("R0", "R2"), ("R2", "R1b"), ("R0", "R1b")]   # (기준, 비교 대상)
+COMPARE = [("R0", "R1"), ("R0", "R2"), ("R2", "R1b"), ("R0", "R1b"), ("R0", "R0b8")]   # (기준, 비교 대상)
 
 
 def setup():
@@ -149,7 +151,7 @@ def train(arm, k, epochs=None, tag=""):
         add_plateau(model, log, a["plateau"])
     ep = epochs or a["epochs"]
     t0 = time.time()
-    model.train(data=str(DATA / f"f{k}.yaml"), epochs=ep, patience=ep, lrf=a["lrf"], project=str(RUNS), name=name, **COMMON)
+    model.train(data=str(DATA / f"f{k}.yaml"), epochs=ep, patience=ep, lrf=a["lrf"], project=str(RUNS), name=name, **{**COMMON, **a.get("over", {})})
     mins = (time.time() - t0) / 60
     del model
     torch.cuda.empty_cache()

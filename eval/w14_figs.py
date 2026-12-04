@@ -133,5 +133,47 @@ def fig_lr_all():
     save(f, "lr_compare.png")
 
 
+def fig_tile():
+    J = json.loads((OUT / "tile_v3.json").read_text(encoding="utf-8"))
+    X = json.loads((OUT / "tile_v3_extra.json").read_text(encoding="utf-8"))
+    D = json.loads((OUT / "tile_diag.json").read_text(encoding="utf-8"))
+    R, C = J["runs"], J["cmp"]
+    d, p = C["tile3_minus_R0"]["median"], X["pck10"]["tile3_minus_R0"]
+    f = new("타일도 줄기까지 담기게 자르면 크롭과 차이 없다",
+            "모듈 C 절단점 · 학습 사진 3-fold · 줄기 보이는 딸기 221개 · 같은 학습 조건(100 epoch · σ 0.1 · 같은 85% 학습 사진)")
+    # 왼쪽: 줄기까지 담긴 비율
+    ax = f.add_axes([0.06, 0.16, 0.36, 0.58])
+    labs = ["13주차\n타일 512 (3×2)", "13주차\n타일 v2 512 (5×4)", "14주차\n타일 v3 704 (5×2)"]
+    vals = [D["w13"]["tile512_3x2"]["coverage"], D["w13"]["tile_v2_5x4"]["coverage"], 1.0]
+    cols = [GRID, GRID, TEAL]
+    ax.bar(range(3), [v * 100 for v in vals], color=cols, width=0.62, edgecolor=[MUTE, MUTE, TEAL], linewidth=1.5)
+    for i, v in enumerate(vals):
+        ax.text(i, v * 100 + 2, f"{v * 100:.0f}%", ha="center", fontsize=22, fontweight="bold", color=TEAL if i == 2 else INK)
+    ax.axhline(D["w13_upper_bound_512"] * 100, color=ORANGE, lw=2, ls="--")
+    ax.text(-0.42, D["w13_upper_bound_512"] * 100 + 2, f"512 타일의 한계 {D['w13_upper_bound_512'] * 100:.0f}% (영역이 512보다 큰 딸기 18%)", color=ORANGE, fontsize=14)
+    ax.set_xticks(range(3), labs, fontsize=15)
+    ax.set_ylim(0, 112)
+    ax.set_yticks([0, 25, 50, 75, 100], ["0", "25", "50", "75", "100%"])
+    ax.set_title("딸기 + 줄기 영역이 통째로 들어간 타일이 있는 딸기", loc="left", fontsize=19, fontweight="bold", color=INK, pad=14)
+    # 오른쪽: 오차 · PCK
+    ax = f.add_axes([0.55, 0.16, 0.41, 0.58])
+    rows_ = [("크롭 384 · batch 32 (R0)", R["R0"], BLUE), ("크롭 384 · batch 8 (대조)", R["R0b8"], BLUE), ("타일 v3 704 · batch 8", R["tile3"], TEAL)]
+    for i, (lab, r, c) in enumerate(rows_):
+        y = 2 - i
+        ax.barh(y, r["median"], color=c, height=0.5, alpha=0.9 if i != 1 else 0.45)
+        ax.text(r["median"] + 0.002, y, f"{r['median']:.3f}  ·  PCK@0.1 {r['pck10'] * 100:.1f}%", va="center", fontsize=17, color=INK)
+    ax.set_yticks([2, 1, 0], [r[0] for r in rows_], fontsize=16)
+    ax.set_xlim(0, 0.105)
+    ax.set_xlabel("절단점 오차 중앙값 (딸기 크기 대비, 낮을수록 좋음)")
+    ax.set_title("같은 조건으로 학습한 결과", loc="left", fontsize=19, fontweight="bold", color=INK, pad=14)
+    f.text(0.05, 0.80, f"타일 v3 - 크롭(R0):  오차 {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f})  ·  "
+           f"PCK@0.1 {p['diff'] * 100:+.1f}%p (95% {p['ci'][0] * 100:+.1f} ~ {p['ci'][1] * 100:+.1f})  →  둘 다 차이 없음",
+           fontsize=18, color=TEAL, fontweight="bold")
+    T = X["timing"]
+    f.text(0.05, 0.04, f"처리 시간(사진 1장, 딸기 평균 {T['berries_per_image_mean']:.1f}개): 크롭 {T['crop_ms_median']:.0f}ms (k0_v2 검출 + 딸기마다 크롭) · 타일 {T['tile_ms_median']:.0f}ms (조각 10장) · "
+           "크롭 박스 = 12주차 k0_v2, 타일은 스스로 찾음", fontsize=14, color=MUTE)
+    save(f, "tile_v3.png")
+
+
 if __name__ == "__main__":
-    {"lr": fig_lr, "lr_all": fig_lr_all}[sys.argv[1]]()
+    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile}[sys.argv[1]]()
