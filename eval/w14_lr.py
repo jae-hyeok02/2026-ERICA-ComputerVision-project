@@ -48,11 +48,15 @@ SIZE = 384
 
 COMMON = dict(imgsz=384, batch=32, pose=24, optimizer="AdamW", lr0=0.002, momentum=0.9, warmup_bias_lr=0.0,
               save_period=10, **W.AUG_CROP, **W.BASE)
+PLATEAU = dict(patience=10, factor=0.1, max_reduce=3, rel=1e-4, key="val/pose_loss", start=0)
 ARMS = {
-    "R0": dict(epochs=100, lrf=0.01, plateau=False),
-    "R1": dict(epochs=300, lrf=1.0, plateau=True),       # lrf 1.0 = 선형 감소 없음(학습률은 콜백이 정함)
+    "R0": dict(epochs=100, lrf=0.01, plateau=None),
+    "R1": dict(epochs=300, lrf=1.0, plateau=PLATEAU),    # lrf 1.0 = 선형 감소 없음(학습률은 콜백이 정함)
+    # 2차 (2026-12-04, R1 결과를 본 뒤 정함 — R1b 는 사후 실험)
+    "R2": dict(epochs=200, lrf=0.01, plateau=None),      # 선형 감소를 200 epoch 에 걸쳐
+    "R1b": dict(epochs=300, lrf=1.0, plateau=dict(PLATEAU, patience=20, start=100)),   # 100 epoch 까지는 정체 판정 안 함
 }
-PLATEAU = dict(patience=10, factor=0.1, max_reduce=3, rel=1e-4, key="val/pose_loss")
+COMPARE = [("R0", "R1"), ("R0", "R2"), ("R2", "R1b"), ("R0", "R1b")]   # (기준, 비교 대상)
 
 
 def setup():
@@ -88,9 +92,10 @@ def build_lists(rows, fo):
 
 
 # ------------------------------------------------------------------ ReduceLROnPlateau
-def add_plateau(model, log):
+def add_plateau(model, log, P):
     import torch.optim as optim
     st = dict(f=1.0, best=float("inf"), bad=0, n=0)
+    PLATEAU = P  # noqa: N806  (아래 코드가 이 이름을 씀)
 
     def on_train_start(tr):
         tr.lf = lambda _e: st["f"]                     # 워밍업도 같은 값을 목표로 쓴다
@@ -100,6 +105,10 @@ def add_plateau(model, log):
         v = float(tr.metrics.get(PLATEAU["key"], float("nan")))
         ep = tr.epoch + 1
         if not np.isfinite(v) or (log and log[-1]["epoch"] == ep):   # 학습 끝 final_eval 에서 한 번 더 불림 → 무시
+            return
+        if ep <= PLATEAU["start"]:                     # 이 epoch 까지는 학습률 고정, 판정 안 함 (가장 낮은 손실만 기억)
+            st["best"] = min(st["best"], v)
+            log.append(dict(epoch=ep, loss=v, best=st["best"], bad=0, factor=st["f"], event=None))
             return
         if v < st["best"] * (1 - PLATEAU["rel"]):
             st["best"], st["bad"] = v, 0
@@ -137,7 +146,7 @@ def train(arm, k, epochs=None, tag=""):
     model = YOLO(str(ROOT / "yolo11s-pose.pt"))
     log = []
     if a["plateau"]:
-        add_plateau(model, log)
+        add_plateau(model, log, a["plateau"])
     ep = epochs or a["epochs"]
     t0 = time.time()
     model.train(data=str(DATA / f"f{k}.yaml"), epochs=ep, patience=ep, lrf=a["lrf"], project=str(RUNS), name=name, **COMMON)
@@ -216,34 +225,45 @@ def score(curve=False):
         for k in range(K):
             rd = RUNS / f"{arm}_f{k}"
             idx = [i for i, r in enumerate(rows) if fo[r["image_path"]] == k]
-            m = YOLO(str(rd / "weights" / "last.pt"))
-            e = errors(rows, norms, W.predict_fold(m, e_crop, rows, idx, det), idx)
+            cache = rd / "score_cache.json"                # 한 번 채점한 fold 는 다시 예측하지 않음
+            C = json.loads(cache.read_text()) if cache.exists() else {}
+            if "last" not in C:
+                m = YOLO(str(rd / "weights" / "last.pt"))
+                C["last"] = {str(i): v for i, v in errors(rows, norms, W.predict_fold(m, e_crop, rows, idx, det), idx).items()}
+                del m
+            if curve and "curve" not in C:
+                C["curve"] = {}
+                for ck in sorted((rd / "weights").glob("epoch*.pt"), key=lambda p: int(p.stem[5:])):
+                    mm = YOLO(str(ck))
+                    C["curve"][ck.stem[5:]] = {str(i): v for i, v in errors(rows, norms, W.predict_fold(mm, e_crop, rows, idx, det), idx).items()}
+                    del mm
+            torch.cuda.empty_cache()
+            cache.write_text(json.dumps(C), encoding="utf-8")
+            e = {int(i): v for i, v in C["last"].items()}
             ea.update(e)
             td = json.loads((rd / "train_done.json").read_text(encoding="utf-8"))
             ran = len((rd / "results.csv").read_text().strip().splitlines()) - 1
-            folds.append(dict(fold=k, epochs_ran=ran, minutes=td["minutes"], **summ(e)))
-            if curve:
-                for ck in sorted((rd / "weights").glob("epoch*.pt"), key=lambda p: int(p.stem[5:])):
-                    mm = YOLO(str(ck))
-                    crv[int(ck.stem[5:])][k] = errors(rows, norms, W.predict_fold(mm, e_crop, rows, idx, det), idx)
-                    del mm
-            del m
-            torch.cuda.empty_cache()
+            folds.append(dict(fold=k, epochs_ran=ran, minutes=td["minutes"],
+                              reduce_at=[p["epoch"] for p in td["plateau_log"] if p["event"] and p["event"].startswith("reduce")], **summ(e)))
+            for ep, d in C.get("curve", {}).items():
+                crv[int(ep)][k] = {int(i): v for i, v in d.items()}
         errs[arm] = ea
         res[arm] = dict(**summ(ea), folds=folds)
         if curve:
             res[arm]["curve"] = [dict(epoch=ep, **summ({i: v for d in fk.values() for i, v in d.items()}))
                                  for ep, fk in sorted(crv.items()) if len(fk) == K]
     out = dict(rule=__doc__.split("미리 정한 규칙")[1].strip(), boxes=str(BOXES.relative_to(ROOT)), runs=res)
-    if "R0" in errs and "R1" in errs:
-        d = boot_diff(rows, errs["R0"], errs["R1"])
-        lo, hi = d["ci"]
-        out["R1_minus_R0"] = dict(median=d, verdict="나아짐" if hi < 0 else "나빠짐" if lo > 0 else "차이 없음")
+    for a0, a1 in COMPARE:
+        if a0 in errs and a1 in errs:
+            d = boot_diff(rows, errs[a0], errs[a1])
+            lo, hi = d["ci"]
+            out[f"{a1}_minus_{a0}"] = dict(median=d, verdict="나아짐" if hi < 0 else "나빠짐" if lo > 0 else "차이 없음")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "lr.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({a: {kk: v for kk, v in r.items() if kk not in ("folds", "curve")} for a, r in res.items()}, ensure_ascii=False))
-    if "R1_minus_R0" in out:
-        print("R1-R0", out["R1_minus_R0"])
+    for kk, v in out.items():
+        if "_minus_" in kk:
+            print(kk, v)
 
 
 def main():
