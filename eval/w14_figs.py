@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -175,5 +176,50 @@ def fig_tile():
     save(f, "tile_v3.png")
 
 
+def fig_vis():
+    J = json.loads((OUT / "vis_gate.json").read_text(encoding="utf-8"))
+    B, T, V = J["bins"], J["taus"], J["verdict"]["tau0.6_minus_none"]
+    f = new("가시율이 낮은 딸기는 줄기가 거의 안 보인다 — 60% 기준은 남은 위험 2개를 걸렀다",
+            f"학습 사진 완숙 후보 딸기 {J['n']}개 · 가시율 = 보이는 면적 ÷ U-Net 으로 되살린 전체 면적 · 절단점 = 크롭 모델 3-fold 예측 · 가시율 60% 미만 {J['frac_below']['0.6'] * 100:.0f}%")
+    ax = f.add_axes([0.06, 0.16, 0.40, 0.58])
+    labs = [f"{int(b['lo'] * 100)}~{int(round(b['hi'] * 100))}%\n({b['n']}개)" for b in B]
+    x = np.arange(len(B))
+    ax.bar(x - 0.2, [b["stem_visible"] * 100 for b in B], width=0.38, color=TEAL, label="줄기가 보이는 비율")
+    ax.bar(x + 0.2, [b["pck20_visible"] * 100 for b in B], width=0.38, color=BLUE, label="줄기 보이는 딸기 중 절단점 성공 (오차 ≤ 20%)")
+    for i, b in enumerate(B):
+        ax.text(i - 0.2, b["stem_visible"] * 100 + 1.5, f"{b['stem_visible'] * 100:.0f}", ha="center", fontsize=13, color=TEAL)
+        ax.text(i + 0.2, b["pck20_visible"] * 100 + 1.5, f"{b['pck20_visible'] * 100:.0f}", ha="center", fontsize=13, color=BLUE)
+    ax.axvline(1.5, color=ORANGE, lw=2.5, ls="--")
+    ax.text(1.4, 93, "60% 기준", color=ORANGE, fontsize=15, fontweight="bold", ha="right")
+    ax.set_xticks(x, labs, fontsize=13)
+    ax.set_ylim(0, 100)
+    ax.set_yticks([0, 25, 50, 75, 100], ["0", "25", "50", "75", "100%"])
+    ax.set_xlabel("가시율 구간")
+    h, l = ax.get_legend_handles_labels()
+    f.legend(h, l, frameon=False, fontsize=15, loc="center left", bbox_to_anchor=(0.05, 0.80), ncols=2)
+    ax.set_title("가시율 구간별", loc="left", fontsize=20, fontweight="bold", color=INK, pad=14)
+    ax = f.add_axes([0.56, 0.16, 0.40, 0.58])
+    ts = [t for t in T if t["tau"] > 0]
+    xs = [t["tau"] * 100 for t in ts]
+    ax.plot(xs, [t["success_rate"] * 100 for t in ts], color=BLUE, lw=3.5, marker="o", ms=8, label="자른 것 중 성공률")
+    ax.plot(xs, [t["attempt_rate"] * 100 for t in ts], color=TEAL, lw=3.5, marker="o", ms=8, label="자르기로 한 비율 (전체 500개 중)")
+    t0 = T[0]
+    ax.axhline(t0["success_rate"] * 100, color=BLUE, lw=1.5, ls=":")
+    ax.text(31, t0["success_rate"] * 100 - 4, f"가시율 거르기 없음 {t0['success_rate'] * 100:.1f}%", color=BLUE, fontsize=13)
+    for tv, lab in ((50, "50% (Hemming)"), (60, "60% (Gené-Mola) ★")):
+        ax.axvline(tv, color=ORANGE, lw=2, ls="--")
+        ax.text(tv + 0.8 if tv == 60 else tv - 0.8, 14 if tv == 60 else 6, lab, color=ORANGE, fontsize=14,
+                fontweight="bold" if tv == 60 else "normal", ha="left" if tv == 60 else "right")
+    ax.set_xlim(28, 92)
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("가시율 기준 τ (%) — 이 값 미만이면 '나중에'")
+    ax.legend(frameon=False, fontsize=15, loc="center right")
+    ax.set_title("기준을 바꿔 가며 (자르기로 함 = 가시율 ≥ τ ∧ 줄기 보임 판정)", loc="left", fontsize=18, fontweight="bold", color=INK, pad=14)
+    s = V["success_rate"]
+    f.text(0.05, 0.04, f"60% 기준 vs 거르기 없음: 자른 것 중 성공률 {s['diff'] * 100:+.1f}%p (95% {s['ci'][0] * 100:+.1f} ~ {s['ci'][1] * 100:+.1f}) → 차이 없음 · "
+           "가시율 60% 미만 45개 중 '줄기 보임' 판정을 통과한 건 2개뿐(둘 다 실패) — 대부분은 이미 '줄기 안 보임'으로 보류됨", fontsize=14, color=MUTE)
+    save(f, "vis_gate.png")
+
+
 if __name__ == "__main__":
-    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile}[sys.argv[1]]()
+    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis}[sys.argv[1]]()
