@@ -57,8 +57,10 @@ ARMS = {
     "R1b": dict(epochs=300, lrf=1.0, plateau=dict(PLATEAU, patience=20, start=100)),   # 100 epoch 까지는 정체 판정 안 함
     # 3차 (2026-12-04) — 타일 v3(batch 8) 비교용 대조: R0 에서 batch 만 32 → 8
     "R0b8": dict(epochs=100, lrf=0.01, plateau=None, over=dict(batch=8)),
+    # 4차 (2026-12-05) — R0 에서 학습 라벨만: K0 '애매' → '안 보임'
+    "A1": dict(epochs=100, lrf=0.01, plateau=None, amb_hidden=True),
 }
-COMPARE = [("R0", "R1"), ("R0", "R2"), ("R2", "R1b"), ("R0", "R1b"), ("R0", "R0b8")]   # (기준, 비교 대상)
+COMPARE = [("R0", "R1"), ("R0", "R2"), ("R2", "R1b"), ("R0", "R1b"), ("R0", "R0b8"), ("R0", "A1")]   # (기준, 비교 대상)
 
 
 def setup():
@@ -75,7 +77,7 @@ def inner_split(fo, k):
     return set(ims[n:]), set(ims[:n])          # (학습, 내부 검증)
 
 
-def build_lists(rows, fo):
+def build_lists(rows, fo, DATA=DATA):  # noqa: N803
     src = W.build_crop(rows, fo, SIZE, "resize")    # 13주차와 같은 크롭 (정답 박스 + 흔든 박스 2개, seed 0)
     stem2im = {Path(r["image_path"]).stem: r["image_path"] for r in rows}
     by = defaultdict(list)
@@ -143,15 +145,26 @@ def train(arm, k, epochs=None, tag=""):
         print("skip", name)
         return False
     rows, fo, _ = setup()
-    build_lists(rows, fo)
     a = ARMS[arm]
+    yml = DATA / f"f{k}.yaml"
+    if a.get("amb_hidden"):                            # 학습 라벨에서 K0 '애매(1)' → '안 보임(0)' (크롭 사진은 같음)
+        rows_b = [dict(r, k0_v="0", k0_x="0", k0_y="0") if r["k0_v"] == "1" else r for r in rows]
+        old = W.DATA
+        W.DATA = ROOT / "dataset" / "w14_amb_tmp"
+        try:
+            build_lists(rows_b, fo, W.DATA / "lists")
+        finally:
+            yml = W.DATA / "lists" / f"f{k}.yaml"
+            W.DATA = old
+    else:
+        build_lists(rows, fo)
     model = YOLO(str(ROOT / "yolo11s-pose.pt"))
     log = []
     if a["plateau"]:
         add_plateau(model, log, a["plateau"])
     ep = epochs or a["epochs"]
     t0 = time.time()
-    model.train(data=str(DATA / f"f{k}.yaml"), epochs=ep, patience=ep, lrf=a["lrf"], project=str(RUNS), name=name, **{**COMMON, **a.get("over", {})})
+    model.train(data=str(yml), epochs=ep, patience=ep, lrf=a["lrf"], project=str(RUNS), name=name, **{**COMMON, **a.get("over", {})})
     mins = (time.time() - t0) / 60
     del model
     torch.cuda.empty_cache()

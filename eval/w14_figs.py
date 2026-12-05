@@ -221,5 +221,33 @@ def fig_vis():
     save(f, "vis_gate.png")
 
 
+def fig_a1():
+    C = json.loads((OUT / "vis_gate_cmp_R0_A1.json").read_text(encoding="utf-8"))
+    L = json.loads((OUT / "lr.json").read_text(encoding="utf-8"))
+    M, R = C["models"], L["runs"]
+    d = L["A1_minus_R0"]["median"]
+    f = new("'애매' 줄기를 '안 보임'으로 학습하면 오히려 나빠진다 — 채택 안 함",
+            "모듈 C 크롭 pose · 학습 사진 3-fold · 같은 학습 조건에서 학습 라벨의 K0 '애매' 41개만 '안 보임'으로 바꿈 · 수확 판단 = 가시율 60% ∧ 줄기 보임 판정")
+    items = [("절단점 오차 중앙값\n(줄기 보이는 221개, 낮을수록 좋음)", R["R0"]["median"], R["A1"]["median"], "{:.3f}", f"{d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f}) 나빠짐"),
+             ("자른 것 중 성공률", M["R0"]["success_rate"] * 100, M["A1"]["success_rate"] * 100, "{:.1f}%",
+              f"{C['success_rate_diff']['diff'] * 100:+.1f}%p (95% {C['success_rate_diff']['ci'][0] * 100:+.1f} ~ {C['success_rate_diff']['ci'][1] * 100:+.1f}) 차이 없음"),
+             ("성공한 딸기 수 (500개 중)", M["R0"]["success"], M["A1"]["success"], "{:.0f}개",
+              f"{C['success_diff']['diff']:+.0f} (95% {C['success_diff']['ci'][0]:+.0f} ~ {C['success_diff']['ci'][1]:+.0f}) 성공을 잃음")]
+    for j, (title, a, b, fmt, note) in enumerate(items):
+        ax = f.add_axes([0.06 + j * 0.315, 0.2, 0.25, 0.5])
+        ax.bar([0, 1], [a, b], color=[BLUE, ORANGE], width=0.6)
+        for x, y in ((0, a), (1, b)):
+            ax.text(x, y * 1.02, fmt.format(y), ha="center", fontsize=20, fontweight="bold", color=INK)
+        ax.set_xticks([0, 1], ["R0 (지금)", "A1 (애매→안 보임)"], fontsize=16)
+        ax.set_ylim(0, max(a, b) * 1.25)
+        ax.set_yticks([])
+        ax.spines["left"].set_visible(False)
+        ax.set_title(title, loc="left", fontsize=18, fontweight="bold", color=INK, pad=14)
+        ax.text(0.0, -0.22, note, transform=ax.transAxes, fontsize=14, color=ORANGE if "차이 없음" not in note else MUTE)
+    f.text(0.05, 0.04, f"실패 내역 R0 → A1: 줄기 안 보임 {M['R0']['fail_hidden']} → {M['A1']['fail_hidden']} · 애매 {M['R0']['fail_ambig']} → {M['A1']['fail_ambig']} · "
+           f"절단점 빗나감 {M['R0']['fail_err']} → {M['A1']['fail_err']} — 애매를 줄이는 대신 절단점 위치 학습이 나빠짐", fontsize=15, color=MUTE)
+    save(f, "a1_ambig.png")
+
+
 if __name__ == "__main__":
-    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis}[sys.argv[1]]()
+    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis, "a1": fig_a1}[sys.argv[1]]()
