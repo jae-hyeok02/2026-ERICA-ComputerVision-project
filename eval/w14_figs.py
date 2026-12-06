@@ -249,5 +249,143 @@ def fig_a1():
     save(f, "a1_ambig.png")
 
 
+def _box(ax, x, y, w, h, text, fc, ec=None, tc=INK, fs=17, bold=False):
+    from matplotlib.patches import FancyBboxPatch
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.008,rounding_size=0.012", fc=fc, ec=ec or fc, lw=2))
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, color=tc, fontweight="bold" if bold else "normal", linespacing=1.4)
+
+
+def _arrow(ax, x0, y0, x1, y1, color=MUTE, text=None, tx=0, ty=0, fs=14):
+    ax.annotate("", (x1, y1), (x0, y0), arrowprops=dict(arrowstyle="-|>", color=color, lw=2.2, mutation_scale=18))
+    if text:
+        ax.text((x0 + x1) / 2 + tx, (y0 + y1) / 2 + ty, text, fontsize=fs, color=color, ha="center", va="center")
+
+
+def fig_flow():
+    """14주차 최종 수확 판단 흐름 (한 장 사진 기준). 새로 정한 값은 가시율 60% 하나."""
+    f = new("수확 판단 최종 흐름 — 이번 주에 가시율 60% 기준을 넣었다",
+            "사진 한 장 → 딸기마다 수확 · 보류 · 나중에 · 기다림 · 무시 중 하나 · 기준값은 모두 학습·검증 사진으로 정했고 이번 주 새 값은 가시율 60% (선례 그대로)")
+    ax = f.add_axes([0.03, 0.06, 0.94, 0.74])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    GREEN, PALE, LIME = "#1E3D2F", "#E9E3D2", "#C8E86B"
+    ys, h, w = 0.72, 0.17, 0.135
+    xs = [0.012, 0.177, 0.342, 0.507, 0.672, 0.837]
+    steps = [("A  딸기 분할\nYOLO11s-seg", PALE, INK), ("거르기\n신뢰도 < 0.37 ·\n모양 이상", PALE, INK), ("D  가시율\nU-Net 으로\n전체 모양 복원", TEAL, "white"),
+             ("B  숙도\n익은 색 비율", PALE, INK), ("C  절단점\n위쪽 크롭 384 →\n크롭 pose", PALE, INK), ("수확\n절단점 K0 를 자름", GREEN, LIME)]
+    for (t, fc, tc), x in zip(steps, xs):
+        _box(ax, x, ys, w, h, t, fc, tc=tc, fs=16, bold=True)
+    for a, b in zip(xs[:-1], xs[1:]):
+        _arrow(ax, a + w + 0.003, ys + h / 2, b - 0.003, ys + h / 2)
+    # 아래 갈래
+    yb, hb = 0.36, 0.17
+    branch = [(xs[1], "무시\n딸기가 아님", PALE, INK, "버림"), (xs[2], "나중에 (14주차 추가)\n가시율 < 60%\n→ 다른 딸기를 딴 뒤\n   다시 본다", ORANGE, "white", "가시율 < 60%"),
+              (xs[3], "기다림\n미숙 · 부분숙\n(판단 불가면 보류)", PALE, INK, "완숙 아님"), (xs[4], "보류\n줄기 안 보임\n(K0 신뢰도 낮음)\n→ 다시 본다", PALE, INK, "줄기 안 보임")]
+    for x, t, fc, tc, lab in branch:
+        _box(ax, x, yb, w, hb, t, fc, tc=tc, fs=14, bold=x == xs[2])
+        _arrow(ax, x + w / 2, ys - 0.005, x + w / 2, yb + hb + 0.005, color=ORANGE if x == xs[2] else MUTE, text=lab, tx=0.008, ty=0.0, fs=14)
+        ax.texts[-1].set_ha("left")
+    # 아래 설명
+    notes = [
+        ("순서", "수확할 딸기가 여럿이면 가시율이 높은 것부터 딴다 (HarvestPoint-ACT 2026 '가림 적은 것부터' 와 같은 생각) — 학습 사진에서 먼저 딸 딸기 성공률 86.7% vs 나머지 79.2%"),
+        ("근거", "가시율 60% = Gené-Mola 외 2023(사과, 13주차 4장) 기준을 그대로 씀 · 학습 사진 완숙 후보 500개에서 위험 2개(둘 다 실패)만 걸렀고 성공 손실 없음"),
+        ("유지", "C 는 크롭 384 · 선형 감소 100 epoch 그대로 (ReduceLROnPlateau · 200 epoch · 704 타일 모두 차이 없음) · 거르기 0.37 · B 30/80% 규칙 그대로"),
+    ]
+    for i, (k, t) in enumerate(notes):
+        y = 0.22 - i * 0.085
+        ax.text(0.0, y, k, fontsize=16, fontweight="bold", color=TEAL if k == "근거" else INK, va="center")
+        ax.text(0.055, y, t, fontsize=14.5, color=INK, va="center")
+    save(f, "final_flow.png")
+
+
+def fig_tile_schematic():
+    """512 타일 vs 704 타일 — 딸기 + 줄기 영역(크롭과 같은 영역)이 한 타일에 다 들어가나 (도식, 사진 아님)."""
+    from matplotlib.patches import Ellipse, Rectangle
+    D = json.loads((OUT / "tile_diag.json").read_text(encoding="utf-8"))
+    f = new("512 타일은 큰 딸기의 줄기를 자른다 — 704 로 키우면 모두 들어간다",
+            f"딸기 + 줄기 영역(크롭과 같은 영역)의 한 변: 중앙값 {D['context_side_px']['p50']:.0f}px · 최대 {D['context_side_px']['max']:.0f}px · "
+            f"512px 보다 큰 딸기 {D['context_side_px']['frac_gt_512'] * 100:.0f}% (줄기 보이는 {D['n_visible']}개 기준) · 아래는 도식")
+    bx = (520, 330, 720, 590)                              # 예시 딸기 박스 (높이 260px — 큰 딸기)
+    w_, h_ = bx[2] - bx[0], bx[3] - bx[1]
+    ctx = (bx[0] - 0.5 * w_, bx[1] - 1.0 * h_, bx[2] + 0.5 * w_, bx[3] + 0.2 * h_)
+    for j, (T, grid, title, cov) in enumerate(((512, [(x, y) for y in (0, 244) for x in (0, 248, 496)], "13주차 타일 512 (3×2)", D["w13"]["tile512_3x2"]["coverage"]),
+                                               (704, [(int(x), int(y)) for y in (0, 52) for x in (0, 76, 152, 228, 304)], "14주차 타일 704 (5×2)", 1.0))):
+        ax = f.add_axes([0.05 + j * 0.48, 0.12, 0.42, 0.6])
+        ax.add_patch(Rectangle((0, 0), 1008, 756, fc="#F3EAD3", ec=MUTE, lw=1.5))
+        fit = [t for t in grid if ctx[0] >= t[0] and ctx[1] >= t[1] and ctx[2] <= t[0] + T and ctx[3] <= t[1] + T]
+        for t in grid:
+            ax.add_patch(Rectangle(t, T, T, fill=False, ec=BLUE, lw=1.0, ls=":", alpha=0.6))
+        if fit:
+            ax.add_patch(Rectangle(fit[0], T, T, fill=False, ec=TEAL, lw=3.5))
+        else:
+            best = max(grid, key=lambda t: (min(ctx[2], t[0] + T) - max(ctx[0], t[0])) * (min(ctx[3], t[1] + T) - max(ctx[1], t[1])))
+            ax.add_patch(Rectangle(best, T, T, fill=False, ec=ORANGE, lw=3.5))
+        ax.add_patch(Rectangle((ctx[0], ctx[1]), ctx[2] - ctx[0], ctx[3] - ctx[1], fill=False, ec=INK, lw=2.2, ls="--"))
+        ax.add_patch(Ellipse(((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2 + 10), w_, h_ * 0.95, fc="#D0342C", ec="none"))
+        cx = (bx[0] + bx[2]) / 2
+        ax.plot([cx, cx - 15, cx - 40], [bx[1] + 15, bx[1] - 90, bx[1] - 220], color="#3F7A2E", lw=4)    # 줄기
+        ax.plot([cx - 15], [bx[1] - 60], "x", color=INK, ms=14, mew=3)                                   # 절단점
+        ax.set_xlim(-10, 1018)
+        ax.set_ylim(766, -10)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        msg = "줄기까지 담긴 타일 있음" if fit else "어느 타일에도 줄기까지 다 안 들어감"
+        ax.set_title(f"{title} — 줄기까지 담긴 딸기 {cov * 100:.0f}%", loc="left", fontsize=19, fontweight="bold", color=INK, pad=12)
+        ax.text(0, 800, f"이 딸기: {msg}", fontsize=16, color=TEAL if fit else ORANGE, fontweight="bold", va="top")
+    f.text(0.05, 0.04, "점선 상자 = 크롭과 같은 영역(딸기 + 줄기) · 파란 점선 = 타일 · 굵은 상자 = 그 영역과 가장 많이 겹치는 타일 · × = 절단점 · "
+           f"512 는 어떻게 깔아도 최대 {D['w13_upper_bound_512'] * 100:.0f}% 까지만 담을 수 있음", fontsize=14, color=MUTE)
+    save(f, "tile_schematic.png")
+
+
+def fig_fail():
+    import csv as _csv
+    J = json.loads((OUT / "vis_gate.json").read_text(encoding="utf-8"))
+    R = list(_csv.DictReader(open(OUT / "vis_gate_per_berry.csv", encoding="utf-8")))
+    t = J["t95"]
+    kv = np.array([int(r["k0_v"]) for r in R])
+    v = np.array([float(r["visibility"]) for r in R])
+    c = np.array([float(r["k0_conf"]) for r in R])
+    e = np.array([float(r["k0_err"]) if r["k0_err"] else np.inf for r in R])
+    good = (kv == 2) & (e <= 0.2)
+    att = (v >= 0.6) & (c >= t)
+    n_s, n_h, n_a, n_e = int((att & good).sum()), int((att & (kv == 0)).sum()), int((att & (kv == 1)).sum()), int((att & (kv == 2) & ~good).sum())
+    miss = good & ~att
+    f = new("남은 실패는 '줄기' 문제다 — 딸기는 다 보이는데 줄기만 숨어 있다",
+            f"학습 사진 완숙 후보 {len(R)}개 · 가시율 60% 기준 적용 후 자르기로 한 {int(att.sum())}개 · 절단점 = 크롭 모델 3-fold 예측")
+    ax = f.add_axes([0.06, 0.5, 0.88, 0.18])
+    parts = [(n_s, TEAL, f"성공 {n_s}"), (n_h, ORANGE, f"줄기 안 보이는데 자름 {n_h}"), (n_a, "#E0A458", f"줄기 애매한데 자름 {n_a}"), (n_e, BLUE, f"절단점 빗나감 {n_e}")]
+    x0 = 0
+    for nn, col, lab in parts:
+        ax.barh(0, nn, left=x0, color=col, height=0.6)
+        if nn >= 8:
+            ax.text(x0 + nn / 2, 0, lab if nn > 30 else str(nn), ha="center", va="center", fontsize=17, color="white", fontweight="bold")
+        x0 += nn
+    ax.set_xlim(0, x0)
+    ax.axis("off")
+    ax.set_title(f"자르기로 한 {x0}개의 결과 — 실패 {x0 - n_s}개 중 {n_h + n_a}개가 줄기 판정", loc="left", fontsize=19, fontweight="bold", color=INK, pad=10)
+    xx = 0.06
+    for nn, col, lab in parts:
+        f.text(xx, 0.45, "■ " + lab, fontsize=16, color=col, fontweight="bold")
+        xx += 0.035 + 0.0105 * len(lab)
+    ax = f.add_axes([0.06, 0.12, 0.88, 0.24])
+    rng = np.random.default_rng(0)
+    groups = [("실패 (자르기로 했는데 틀림)", att & ~good, ORANGE), ("놓침 (자를 수 있었는데 보류)", miss & (v >= 0.6), BLUE), ("성공", att & good, TEAL)]
+    for i, (lab, m, col) in enumerate(groups):
+        y = 2 - i
+        xs = v[m] * 100
+        ax.scatter(xs, y + rng.uniform(-0.18, 0.18, len(xs)), s=40, color=col, alpha=0.75)
+        ax.text(57, y, f"{lab}  {int(m.sum())}개 · 가시율 중앙값 {np.median(xs):.0f}%", fontsize=15, color=col, va="center", ha="right")
+    ax.set_xlim(20, 101)
+    ax.set_ylim(-0.6, 2.6)
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+    ax.axvline(60, color=ORANGE, lw=1.5, ls="--")
+    ax.set_xlabel("딸기 가시율 (%)")
+    ax.set_title("딸기 가시율로는 실패를 가를 수 없다 — 실패도, 놓친 것도 가시율 99% 근처", loc="left", fontsize=19, fontweight="bold", color=INK, pad=10)
+    save(f, "fail_breakdown.png")
+
+
 if __name__ == "__main__":
-    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis, "a1": fig_a1}[sys.argv[1]]()
+    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis, "a1": fig_a1,
+     "flow": fig_flow, "tile_schematic": fig_tile_schematic, "fail": fig_fail}[sys.argv[1]]()
