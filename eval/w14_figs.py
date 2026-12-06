@@ -299,8 +299,79 @@ def fig_flow():
     save(f, "final_flow.png")
 
 
+def fig_tile_photo(row=139):
+    """512 타일 vs 704 타일 — 실제 학습 사진(StrawDI train)에서 딸기 + 줄기 영역이 한 타일에 다 들어가나.
+    예시 딸기: 학습셋 절단점 라벨 row 139 (train/img/911.png #2, 줄기 보임). 13주차 512 타일(3×2)에서는 딸기와 가장 많이 겹치는 조각 밖으로
+    절단점이 나가는 23개 중 하나 (eval 은 결과 표 그대로, 이 그림은 예시). 13주차 d_slides 그림처럼 실제 사진을 쓴다(StrawDI 파생, 덱은 비공개)."""
+    import cv2
+    from matplotlib.patches import Rectangle
+    sys.path.insert(0, str(ROOT / "eval"))
+    import w13_ablation as W
+    D = json.loads((OUT / "tile_diag.json").read_text(encoding="utf-8"))
+    r = W.rows_train()[row]
+    img = cv2.cvtColor(cv2.imread(str(ROOT / r["image_path"])), cv2.COLOR_BGR2RGB)
+    H, Wd = img.shape[:2]
+    b = W.box_of(r)
+    bw, bh = b[2] - b[0], b[3] - b[1]
+    ctx = (max(b[0] - 0.5 * bw, 0), max(b[1] - bh, 0), min(b[2] + 0.5 * bw, Wd), min(b[3] + 0.2 * bh, H))
+    k0 = (float(r["k0_x"]), float(r["k0_y"]))
+
+    def best(grid, T):
+        return max(grid, key=lambda t: max(0, min(b[2], t[0] + T) - max(b[0], t[0])) * max(0, min(b[3], t[1] + T) - max(b[1], t[1])))
+    cases = [(512, [(x, y) for y in (0, 244) for x in (0, 248, 496)], "13주차 타일 512 (3×2)", D["w13"]["tile512_3x2"]["coverage"], ORANGE),
+             (704, [(int(x), int(y)) for y in (0, 52) for x in (0, 76, 152, 228, 304)], "14주차 타일 704 (5×2)", 1.0, TEAL)]
+    f = new("512 타일은 큰 딸기의 줄기를 자른다 — 704 로 키우면 줄기까지 들어간다",
+            f"실제 학습 사진 · 점선 = 딸기 + 줄기 영역(크롭과 같은 영역) · × = 사람이 찍은 절단점 · 이 영역이 512px 보다 큰 딸기 {D['context_side_px']['frac_gt_512'] * 100:.0f}% "
+            f"(줄기 보이는 {D['n_visible']}개 기준)")
+    for j, (T, grid, title, cov, col) in enumerate(cases):
+        y0 = 0.45 - j * 0.42
+        t = [g for g in grid if ctx[0] >= g[0] and ctx[1] >= g[1] and ctx[2] <= g[0] + T and ctx[3] <= g[1] + T]
+        t = t[0] if t else best(grid, T)
+        k0_in = t[0] <= k0[0] < t[0] + T and t[1] <= k0[1] < t[1] + T
+        # 왼쪽: 전체 사진 + 타일 격자
+        ax = f.add_axes([0.05, y0, 0.36, 0.34])
+        ax.imshow(img)
+        for g in grid:
+            ax.add_patch(Rectangle(g, T, T, fill=False, ec="white", lw=1.0, ls=":", alpha=0.85))
+        ax.add_patch(Rectangle(t, T, T, fill=False, ec=col, lw=4))
+        ax.add_patch(Rectangle((ctx[0], ctx[1]), ctx[2] - ctx[0], ctx[3] - ctx[1], fill=False, ec="white", lw=2.2, ls="--"))
+        ax.plot(*k0, marker="x", color="yellow", ms=16, mew=4)
+        ax.set_xlim(0, Wd)
+        ax.set_ylim(H, 0)
+        ax.axis("off")
+        ax.set_title(f"{title} — 굵은 상자 = 이 딸기를 담는 조각", loc="left", fontsize=17, fontweight="bold", color=INK, pad=8)
+        # 가운데: 모델이 보는 조각
+        ax = f.add_axes([0.43, y0, 0.27, 0.34])
+        x1, y1 = t
+        tile = img[y1:y1 + T, x1:x1 + T]
+        ax.imshow(tile, extent=(x1, x1 + tile.shape[1], y1 + tile.shape[0], y1))
+        ax.add_patch(Rectangle((ctx[0], ctx[1]), ctx[2] - ctx[0], ctx[3] - ctx[1], fill=False, ec="white", lw=2.2, ls="--"))
+        if k0_in:
+            ax.plot(*k0, marker="x", color="yellow", ms=16, mew=4)
+        ax.set_xlim(x1, x1 + T)
+        ax.set_ylim(y1 + T, y1)
+        for s in ax.spines.values():
+            s.set_edgecolor(col)
+            s.set_linewidth(4)
+            s.set_visible(True)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_title(f"모델이 보는 조각 ({T}×{T})", loc="left", fontsize=17, fontweight="bold", color=INK, pad=8)
+        # 오른쪽: 결과
+        msg = "줄기와 절단점이 조각 안에 있음" if k0_in else "절단점이 조각 밖 — 줄기가 잘림"
+        f.text(0.72, y0 + 0.26, msg, fontsize=22, fontweight="bold", color=col)
+        f.text(0.72, y0 + 0.19, f"줄기까지 담긴 딸기 {cov * 100:.0f}%", fontsize=20, color=INK)
+        extra = (f"512 는 어떻게 깔아도 최대 {D['w13_upper_bound_512'] * 100:.0f}%" if T == 512
+                 else "줄기 보이는 딸기 221개 모두 한 조각에 들어감")
+        f.text(0.72, y0 + 0.13, extra, fontsize=15, color=MUTE)
+        res = "오차 0.129 (13주차, 크롭 0.080)" if T == 512 else "오차 0.062 vs 크롭 0.057 → 차이 없음"
+        f.text(0.72, y0 + 0.07, res, fontsize=18, color=col, fontweight="bold")
+    save(f, "tile_schematic.png")
+
+
 def fig_tile_schematic():
-    """512 타일 vs 704 타일 — 딸기 + 줄기 영역(크롭과 같은 영역)이 한 타일에 다 들어가나 (도식, 사진 아님)."""
+    """(이전 도식 — 2026-12-06 사용자 요청으로 실제 사진 그림 fig_tile_photo 로 바꿈, 쓰지 않음)
+    512 타일 vs 704 타일 — 딸기 + 줄기 영역(크롭과 같은 영역)이 한 타일에 다 들어가나 (도식, 사진 아님)."""
     from matplotlib.patches import Ellipse, Rectangle
     D = json.loads((OUT / "tile_diag.json").read_text(encoding="utf-8"))
     f = new("512 타일은 큰 딸기의 줄기를 자른다 — 704 로 키우면 모두 들어간다",
@@ -388,4 +459,4 @@ def fig_fail():
 
 if __name__ == "__main__":
     {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis, "a1": fig_a1,
-     "flow": fig_flow, "tile_schematic": fig_tile_schematic, "fail": fig_fail}[sys.argv[1]]()
+     "flow": fig_flow, "tile_schematic": fig_tile_photo, "fail": fig_fail}[sys.argv[1]]()
