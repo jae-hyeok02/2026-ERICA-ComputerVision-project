@@ -619,7 +619,10 @@ fold 별 (오차 중앙값):
 | 추적한 딸기 | 65개 · 수확(절단점)이 나온 딸기 4개 · '나중에'가 나온 딸기 9개 |
 | 프레임별 결정 수 | 기다림(미숙) 628 · 보류(줄기 안 보임) 373 · 확인 중 210 · 수확 146 · 보류(숙도 판단 불가) 77 · 나중에 50 · 부분숙 1 |
 
-- 파일 (git 제외 — YouTube 영상 파생, 발표 덱에만 넣는다): `runs/w14_demo/w14_demo.mp4` (1280×720, H.264, 33MB) · `runs/w14_demo/w14_demo.gif` (1280×720, 초당 10장, 11주차 발표 GIF 와 같은 형식, 36MB) · `runs/w14_demo/w14_demo_960.gif` (960×540, 23MB)
+- 파일 (git 제외 — YouTube 영상 파생, 발표 덱에만 넣는다): `runs/w14_demo/demo.mp4` (1280×720, H.264, 10초, 33MB) · `runs/w14_demo/demo.gif` (1280×720, 초당 10장, 11주차 발표 GIF 와 같은 형식, 36MB) · `runs/w14_demo/demo_960.gif` (960×540, 23MB)
+  (2026-12-06 사용자가 띠 없는 버전을 `w14_demo.*` → `demo.*` 로 이름을 바꿈)
+- **슬로우모션판 (0.5배속, 20초)**: `runs/w14_demo/demo_slow.mp4` (1280×720, 15fps, 32MB) · `runs/w14_demo/demo_slow_960.gif` (960×540, 초당 10장 재생, 47MB).
+  같은 결과 영상의 프레임을 그대로 쓰고 재생 속도만 늦춤 (다시 추론하지 않음) — `eval/w14_slow_video.py --src runs/w14_demo/demo.mp4 --out runs/w14_demo/demo_slow --speed 0.5`
 - 숫자: `results/week14/demo_video.json`
 - 한계 (눈으로 본 것):
   - 손으로 잡은 완숙 딸기는 손가락이 줄기를 가려 대부분 '보류 · 줄기 안 보임' — 판단 자체는 맞는 방향 (줄기가 안 보이면 안 자름)
