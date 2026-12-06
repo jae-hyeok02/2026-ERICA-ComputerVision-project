@@ -98,7 +98,7 @@ def main():
         sys.exit(f"이미 채점했습니다: {out / 'metrics.json'} — 테스트셋은 다시 채점하지 않습니다.")
 
     k0, ripe = load_gt(split)
-    pipe = E.HarvestPipeline()
+    pipe = E.HarvestPipeline(vis_min=None)   # 12·13주차 기록(가시율 단계 없음) 재현. 14주차 가시율 단계는 modules/e_harvest.py 기본값
     rows, fp_dec = [], Counter()
     crop_check = []                      # (val) 정답 완숙을 A가 찾았을 때 A 박스 크롭 pose
     out.mkdir(parents=True, exist_ok=True)

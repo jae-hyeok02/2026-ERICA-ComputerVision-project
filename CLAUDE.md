@@ -51,10 +51,25 @@
 - A→B 거르기 (12주차 발표에 포함): `modules/gate.py` (신뢰도·모양 → 버림. 가림 보류는 합성 실험 결과로 기본 꺼짐). 신뢰도 기준 **0.37**
   (`eval/tune_gate.py`, 검증셋에서 완숙 108/108 유지 + F1 최대 → `results/week12/gate/conf_threshold.json`, `summary.md`)
 - 모듈 E 수확/보류 (**13주차 발표**): `modules/e_harvest.py` (A → 거르기 → B → 완숙만 C → 수확/보류/기다림/무시). 새 기준값 없음.
+  (14주차에 D 가시율 단계가 기본으로 들어감 — 아래 "14주차" 참고. `eval/eval_e.py` 는 `vis_min=None` 으로 13주차 구성을 재현)
   C 크롭은 A 마스크 박스로 함(검증셋에서 k0_v2 박스와 차이 작음). 평가 `eval/eval_e.py`(검증 33장 = 절단점 라벨한 사진만),
   테스트 1회 완료 `--final-test` → `results/week12/e_harvest/summary.md` (수확 정밀도 97.4%, 수확 성공 58/76). 영상 통합은 아직
-- 각도·가림 (**13주차 발표**, 모듈 D): 영상에서는 추적 ID별 익은 색 비율 중앙값 (`modules/view_fusion.py`, 5장 미만 '불확실'). 가시율 추정 `modules/d_visibility.py`는
+- 각도·가림 (**13주차 발표**, 모듈 D): 영상에서는 추적 ID별 익은 색 비율 중앙값 (`modules/view_fusion.py`, 5장 미만 '불확실'). 가시율 추정 `modules/d_visibility.py`(타원)는
   오차가 커서(0.12) 판정에 안 씀. 근거 `eval/sim_occlusion.py` → `results/week12/d_view/summary.md`, 방법론 `docs/view_occlusion_method.md`
+  (14주차부터 가시율은 13주차 U-Net(합성 가림 오차 0.035)으로 계산해 판정에 씀 — 아래 "14주차")
+
+## 14주차 (브랜치 `week14`, 2026-12-03 ~)
+- 계획 `docs/week14_plan.md` · **실험 결과는 `results/week14/summary.md` 에 한 일 순서대로 쌓는다**(발표·보고서는 여기서 옮김) · 발표 지시문 `docs/week14_slides_prompt.md` · 그림 `eval/w14_figs.py` → `results/week14/*.png`
+- 바탕: 13주차 발표 현장 지적(녹취) — 손실이 더 내려갈 여지(교수님), ReduceLROnPlateau(조교님), "크롭=확대"는 틀린 말·타일링이 줄기를 잘랐다(교수님)
+- 모듈 C 학습 방식 **선형 감소 100 epoch 유지**: ReduceLROnPlateau(처음 설정 나빠짐, 고친 설정 같음)·200 epoch 모두 차이 없음 (`eval/w14_lr.py`, 학습 3-fold · 학습 사진 85% · 크롭 박스 = 12주차 k0_v2).
+  주의: `optimizer=auto` 는 `lr0` 를 무시하고 AdamW 0.002 를 쓴다 → 학습률을 바꾸려면 `optimizer=AdamW` 명시
+- 타일링: 줄기까지 100% 담는 704 타일(`eval/w14_tile.py`)은 크롭과 차이 없음 → 13주차 차이는 512 타일이 줄기를 잘라서. **크롭 유지**(더 빠름). "크롭하면 확대된다"는 표현을 쓰지 않는다
+- 가시율 기준 **60%** (Gené-Mola 외 2023, 13주차 4장과 같은 연구 — 우리 데이터로 고르지 않음, 선례 `docs/week14_visibility_precedents.md`).
+  `modules/e_harvest.py` 기본값: 가시율 < 60% → **'나중에'(later)**, 수확은 가시율 높은 순서. U-Net 가중치 `runs/w13_amodal_net/all.pt`(git 제외)는 `eval/w14_amodal_repro.py` 로 만든다
+- 실제 가림 채점(사람이 윤곽 그리기)은 **하지 않기로 함**(2026-12-05) — 모듈 D 는 합성 가림 기준. 그린 27장은 `runs/w13_label_pack/labels/` 에 보관(지우지 않음)
+- **사람 라벨링은 더 하지 않는다**(2026-12-05). 남은 실패는 대부분 사진 한 장에서 줄기가 안 보이는 경우(가시율 99% 딸기) → 개선 방향은 영상 여러 프레임 다시 보기(할지 검토 중)
+- 채택 안 함: '애매' 줄기를 '안 보임'으로 학습(A1, 절단점 나빠짐)
+- 테스트셋은 14주차에도 쓰지 않는다. 개선 결과는 학습 3-fold 기준
 
 ## 주차별 발표 공개 범위 (2026-11-23 결정 — 실제로 한 것보다 이 계획이 우선)
 - **12주차 공개**: C 절단점(라벨링·학습·2단계·테스트), B 완숙 경계 개선·테스트·숙도 정답 사람 검수, A→B 거르기 기준(0.37).
