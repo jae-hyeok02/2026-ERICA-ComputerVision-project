@@ -26,6 +26,7 @@
 | `results/week14/lr_plateau.png` · `fig_lr` | 그래프 간결화 2/4 (2026-12-07): 같은 방식, 1920×852, `err_curve()` 사용 |
 | `results/week14/tile_v3.png` · `fig_tile` | 그래프 간결화 3/4 (2026-12-07): 오차·PCK 막대 두 칸만 (줄기 담긴 비율·batch 대조·처리 시간은 다른 장에서), 1920×852 |
 | `results/week14/vis_gate.png` · `fig_vis` | 그래프 간결화 4/4 (2026-12-07): 가시율 구간별 막대 하나만 (τ 선 그래프는 사용자 요청으로 뺌), 1920×852 |
+| `results/week14/crop_vs_tile.png` · `fig_crop_vs_tile` | (2026-12-07) 오른쪽 오차·시간 숫자 칸과 맨 아래 오차 글씨 삭제(숫자는 PPT 10장 표에), 가로를 사진 두 칸에 맞춰 1041×1080 으로 줄임 |
 | 그래프 간결화 4장 끝 | 공통 규칙: 보여 줄 것 하나 · 선·막대마다 색 · 축 뜻 · 맨 위 제목 없음 · PPT 그림 자리 비율(1920×852) |
 
 → 사용자가 확인하면 `week14` 브랜치에만 커밋·푸시 (커밋 메시지 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`)

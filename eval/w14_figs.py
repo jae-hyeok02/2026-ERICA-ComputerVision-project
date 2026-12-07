@@ -435,13 +435,16 @@ def fig_crop_vs_tile(row=139):
     bw, bh = b[2] - b[0], b[3] - b[1]
     ctx = (max(b[0] - 0.5 * bw, 0), max(b[1] - bh, 0), min(b[2] + 0.5 * bw, Wd), min(b[3] + 0.2 * bh, H))
     tile = next(g for g in grid if ctx[0] >= g[0] and ctx[1] >= g[1] and ctx[2] <= g[0] + T and ctx[3] <= g[1] + T)
-    R0, TL, tm = T3["runs"]["R0"], T3["runs"]["tile3"], X["timing"]
-    d, p = T3["cmp"]["tile3_minus_R0"]["median"], X["pck10"]["tile3_minus_R0"]
-    f = plt.figure(figsize=(19.2, 10.8), dpi=100)
+    FH, rh = 10.8, 0.37                                             # 가로를 줄임 (2026-12-07): 숫자 칸 없음 — 숫자는 PPT 표에
+    FW = rh * FH * (Wd / H + 1) / (1 - 3 * 0.035)                  # 사진 두 칸 + 여백 3개에 딱 맞는 너비
+    f = plt.figure(figsize=(FW, FH), dpi=100)
+
+    pw, sw = rh * FH * (Wd / H) / FW, rh * FH / FW                  # 원본 사진 칸 · 모델 입력(정사각형) 칸 너비
+    x1, x2 = 0.035, 0.035 + pw + 0.035
     rows_ = [("크롭 — 딸기마다 한 조각", BLUE, "crop"), ("타일 704 — 사진을 10조각으로", TEAL, "tile")]
     for j, (title, col, kind) in enumerate(rows_):
-        y = 0.53 - j * 0.48
-        ax = f.add_axes([0.03, y, 0.37, 0.4])
+        y = 0.535 - j * 0.465
+        ax = f.add_axes([x1, y, pw, rh])
         ax.imshow(img)
         if kind == "crop":
             ax.add_patch(Rectangle((x0, y0), s, s, fill=False, ec=col, lw=4))
@@ -453,36 +456,25 @@ def fig_crop_vs_tile(row=139):
         ax.set_xlim(0, Wd)
         ax.set_ylim(H, 0)
         ax.axis("off")
-        ax.set_title(title, loc="left", fontsize=21, fontweight="bold", color=col, pad=8)
-        ax = f.add_axes([0.42, y, 0.25, 0.4])
+        ax.set_title(title, loc="left", fontsize=21, fontweight="bold", color=col, pad=10)
+        ax = f.add_axes([x2, y, sw, rh])
         if kind == "crop":
             ax.imshow(crop)
             ax.plot(*k0c, marker="x", color="yellow", ms=15, mew=4)
-            lab = "모델 입력 384×384 — 딸기를 가운데, 늘 비슷한 크기로"
+            lab = "모델 입력 384×384\n딸기를 가운데, 늘 비슷한 크기로"
         else:
             tx, ty = tile
             ax.imshow(img[ty:ty + T, tx:tx + T])
             ax.plot(k0[0] - tx, k0[1] - ty, marker="x", color="yellow", ms=15, mew=4)
-            lab = "모델 입력 704×704 — 원본 픽셀 그대로, 딸기 위치·크기 제각각"
+            lab = "모델 입력 704×704\n원본 픽셀 그대로, 딸기 위치·크기 제각각"
         for sp in ax.spines.values():
             sp.set_edgecolor(col)
             sp.set_linewidth(4)
             sp.set_visible(True)
         ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_title(lab, loc="left", fontsize=15, color=INK, pad=8)
-        R = R0 if kind == "crop" else TL
-        lines = [(f"오차 {R['median']:.3f}", 30, col, "bold"), (f"PCK@0.1 {R['pck10'] * 100:.1f}%", 22, INK, "normal"),
-                 (f"사진 1장 {tm['crop_ms_median' if kind == 'crop' else 'tile_ms_median']:.0f}ms", 22, INK, "normal"),
-                 ("학습 fold 당 약 7분" if kind == "crop" else "학습 fold 당 약 47분", 22, INK, "normal"),
-                 ("딸기 하나에 답 하나" if kind == "crop" else "같은 딸기가 여러 조각에 → 고르기 필요", 17, MUTE, "normal")]
-        yy = y + 0.33
-        for t, fs, c, w in lines:
-            f.text(0.70, yy, t, fontsize=fs, color=c, fontweight=w)
-            yy -= 0.075 if fs >= 22 else 0.06
-    f.text(0.03, 0.015, f"× = 사람이 찍은 절단점 · 실제 학습 사진 · 학습 3-fold, 줄기 보이는 딸기 221개 · 크롭 위 회색 = 사진 밖이라 회색으로 채운 부분 · "
-           f"타일 - 크롭: 오차 {d['diff']:+.3f} (95% {d['ci'][0]:+.3f} ~ {d['ci'][1]:+.3f}), PCK {p['diff'] * 100:+.1f}%p → 차이 없음",
-           fontsize=13.5, color=MUTE)
+        ax.set_title(lab, loc="left", fontsize=15, color=INK, pad=8, linespacing=1.3)
+    f.text(x1, 0.018, "× = 사람이 찍은 절단점 · 실제 학습 사진 · 크롭 위 회색 = 사진 밖이라 회색으로 채운 부분", fontsize=13.5, color=MUTE)
     save(f, "crop_vs_tile.png")
 
 

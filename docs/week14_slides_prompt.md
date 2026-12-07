@@ -20,7 +20,7 @@
 | `results/week14/lr_compare.png` | 6 |
 | `results/week14/tile_schematic.png` | 7 |
 | `results/week14/tile_v3.png` | 8 |
-| `results/week14/crop_vs_tile.png` (제목 없는 그림) | 8-1 |
+| `results/week14/crop_vs_tile.png` (제목 없는 그림, 1041×1080 — 사진만, 오른쪽 숫자 칸 없음: 숫자는 슬라이드 표에) | 8-1 |
 | `results/week14/vis_gate.png` | 10 |
 | `results/week14/fail_breakdown.png` | 11 |
 | `results/week14/final_flow.png` | 12 |

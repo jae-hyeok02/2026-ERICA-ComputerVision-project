@@ -34,6 +34,24 @@
 
 어느 안이든 **보여 줄 것은 같다**: 가시율 구간별 표 + τ 를 바꿔 가며 그린 "자르기로 한 비율 · 자른 것 중 성공률" 곡선 (50% · 60% 위치 표시) + 가시율 높은 것부터 따는 순서.
 
+## 2. 줄기가 가려졌을 때 다시 보는 선례 (2026-12-07 추가 — 최종 발표 '다음 방향' 근거)
+
+PPT 18장(GPT 가 찾아 넣은 두 연구)을 확인한 것. **초록에서만 확인**했다 (출판사 본문 페이지는 자동 접근이 막힘). 숫자는 초록과 일치.
+
+| 연구 | 작물·장소 | 줄기 가림을 어떻게 푸나 | 확인한 숫자 (초록) | 출처 |
+|---|---|---|---|---|
+| **Bi S. 외 2026** (Machines 14(12):1394, 2026-11-23 온라인) | 딸기, 온실 고설 재배 | **능동 시점(active vision)**: 첫 사진에서 추정한 과실 자세로 두 번째 관찰 자세를 만들어, 과실–과경 연결부가 잘 보이게 카메라를 옮긴 뒤 다시 찾음 | 두 번째 관찰로 **연결부 가시 비율 58% → 98%**, 연결점 검출 성공률 50% → 98%. 수확 시험 50회: 과경 찾기 94% · 집기 자세 92% · 수확 90%, 딸기당 약 15초 | Crossref 초록 (api.crossref.org/works/10.3390/machines14121394) |
+| **He Z. 외 2025** (Comput. Electron. Agric. 237:110684) | 딸기, 야외 밭 | **팬으로 잎 치우기**: 엔드이펙터에 팬을 달아, 가려진 딸기로 분류되면 바람으로 잎을 흩은 뒤 땀 | 야외 수확률 **팬 없이 58.1% → 팬 사용 73.9%** (15.8%p 증가). 검출 mAP 80.5% · 가림 분류 정확도 93.2%. 시험한 딸기 수는 초록에 없음 | OpenAlex 초록 색인 (api.openalex.org/works/doi:10.1016/j.compag.2025.110684), 제목·저자는 Crossref |
+
+- **Bi 2026 본문 확인 (2026-12-07, 사용자가 받은 PDF `다운로드 필요 파일/machines-14-01394.pdf`, 36쪽)**: 초록 숫자 모두 본문 표와 일치
+  - 장비: Intel RealSense D405 깊이(RGB-D) 카메라를 로봇 팔 끝에 단 eye-in-hand. 딸기 분할 YOLOv8n-seg → 점군으로 딸기 자세 추정 → 카메라를 딸기 **비스듬히 위쪽**으로 옮겨 두 번째 관찰 (3절·4절)
+  - 표 2 (같은 딸기 50개, **사람이 눈으로 판정**): 연결부 보임 처음 29/50(58%) → 두 번째 49/50(98%) · 연결점 검출 성공 25/50(50%) → 49/50(98%)
+  - 표 3 (수확 시험 50회): 과경 찾기 47(94%) · 자를 점 46(92%) · 집기 자세 46(92%) · 수확 45(90%), 딸기당 약 15초. 잎에 과경이 가린 단독 딸기 100%, 실패는 주로 이웃 과경이 교차할 때
+  - 저자가 밝힌 한계: 시험 수가 적어 통계 불확실성을 따지지 않음 · 가림이 심하면 시점 하나 더로는 부족할 수 있음 · 깊이 값이 빠지면 3D 자를 점이 틀어짐
+- 둘 다 우리가 13~14주차에 적어 둔 방향과 같다: **다시 보기**(`docs/view_occlusion_method.md` 5절) · **"팬으로 바람을 분 뒤 다시 본다"**(`docs/week14_plan.md` 4-1)
+- 주의: Bi 의 58% → 98% 는 **연결부가 보이는 비율**이지 수확 성공률이 아니다. He 의 58.1% → 73.9% 는 **수확률**이다. 두 숫자는 서로 다른 지표라 나란히 비교하지 않는다
+- 우리 쪽은 장비(카메라 이동·팬) 없이 **영상의 다른 프레임**에서 다시 보는 방향 — 정답 라벨이 없어 채점은 아직 못 함
+
 ## 확인 못 한 것 (인용하지 않음)
 
 - "50% 넘게 가리면 성공률이 급격히 떨어진다"는 문장이 있다는 경로 계획 논문(Sensors, doi 10.3390/s26123944) — 본문 접근이 막혀 확인 못 함
@@ -46,3 +64,5 @@
 - Gené-Mola J. 외 (2023). Looking behind occlusions: A study on amodal segmentation for robust on-tree apple fruit size estimation. Comput. Electron. Agric. 209:107854. https://repositori.irta.cat/handle/20.500.12327/2363
 - Hu H. 외 (2026). HarvestPoint-ACT: Explicit Target Selection and Harvest-Point Conditioning for Robotic Fruit Harvesting under Occlusion. arXiv 2608.18446. https://arxiv.org/html/2608.18446
 - Mansour M. 외 (2026). UNCLE-Grasp: Uncertainty-Aware Grasping of Leaf-Occluded Strawberries. arXiv 2601.14492. https://arxiv.org/abs/2601.14492
+- Bi S., Chen S., Gao Q., Bi A. (2026). Active Vision-Based Picking Pose Determination for Robotic Strawberry Harvesting Using Fruit and Peduncle Association. Machines 14(12):1394. https://doi.org/10.3390/machines14121394
+- He Z., Liu Z., Zhou Z., Karkee M., Zhang Q. (2025). Improving picking efficiency under occlusion: Design, development, and field evaluation of an innovative robotic strawberry harvester. Comput. Electron. Agric. 237:110684. https://doi.org/10.1016/j.compag.2025.110684
