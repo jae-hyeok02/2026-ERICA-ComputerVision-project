@@ -18,6 +18,7 @@
 |---|---|
 | `results/week14/lr_plateau.png` | 5 |
 | `results/week14/lr_compare.png` | 6 |
+| `results/week14/lr_loss.png` (학습률 + 학습 사진·안 쓴 사진 손실, 1500×1171) | 3 (PPT 3장 그림 교체용) |
 | `results/week14/tile_schematic.png` | 7 |
 | `results/week14/tile_v3.png` | 8 |
 | `results/week14/crop_vs_tile.png` (제목 없는 그림, 1041×1080 — 사진만, 오른쪽 숫자 칸 없음: 숫자는 슬라이드 표에) | 8-1 |
@@ -70,7 +71,7 @@
 - 발표자 노트: 지금 설정은 optimizer=auto 라 lr0 를 무시하고 AdamW 0.002 를 자동으로 쓴다(그래서 optimizer=AdamW 를 명시해야 lr 이 바뀐다). 또 학습률이 이미 선형으로 줄어 마지막엔 0.00004 다. 그래서 지난주 "40 vs 100 epoch" 비교에는 학습률이 줄어드는 속도 차이도 섞여 있었다
 
 **6. 더 오래 학습해도, 정체 때 학습률을 낮춰도 오차는 거의 같다** [그림 `lr_compare.png` — 2026-12-07 다시 그림: 1920×852 · 맨 위 제목 없음 · R1 뺌 · 파랑 = 지금 방식(100 epoch), 청록 = 200 epoch, 주황 점선 = 고친 ReduceLROnPlateau · 축 설명 있음]
-- 그림 아래 한 줄: "100 epoch 0.057 · 200 epoch 0.054 · 고친 ReduceLROnPlateau 0.057 — 95% 구간이 모두 0 을 걸침 → 지금 방식(100 epoch) 유지"
+- 그림 아래 한 줄: "100 epoch 0.057 · 200 epoch 0.054 · 고친 ReduceLROnPlateau 0.057 — 95% 구간이 모두 0 을 걸침 → 200 epoch 채택 (차이는 우연 범위, 2026-12-07 결정)"
 - 조건 카드: R2 = 선형 감소 200 epoch · R1b = 100 epoch 까지 고정, 그 뒤 20 epoch 정체마다 ×0.1 (결과를 본 뒤 고친 사후 실험)
 - 발표자 노트: 어떤 방식이든 학습률이 충분히 작아질 때까지 학습하면 같은 곳(0.054~0.057)에 도착한다. 교수님이 본 "끝까지 내려가는 손실"은 학습률이 줄어드는 마지막 다듬기 구간이었다. 200 epoch 이나 ReduceLROnPlateau 는 학습 시간이 2배인데 이득이 없다
 

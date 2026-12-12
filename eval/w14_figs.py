@@ -120,32 +120,80 @@ def err_curve(arm, K=3):
     return [(ep + 1, float(np.median(sum(fk.values(), [])))) for ep, fk in sorted(per.items()) if len(fk) == K and ep > 0]   # epochN.pt = N+1 epoch 학습 후
 
 
-def fig_lr_all():
-    """6장(PPT 8번) — 보여 줄 것 하나: '학습률을 어떻게 줄이든, 충분히 줄이고 끝내면 오차는 같은 곳(0.054~0.057)에 도착한다'.
-    맨 위 제목·부제·범례 줄·각주 없음, 선 이름은 선 끝에 직접 (2026-12-07 사용자 요청). R1(처음 설정)은 lr_plateau.png(PPT 7번)에서 다루므로 뺌.
-    크기는 PPT 그림 자리(11.06×4.91in)에 맞춘 1920×852. 색(13주차·lr_plateau 와 같게): 파랑 = 지금 방식, 청록 = 200 epoch, 주황 = ReduceLROnPlateau.
-    축마다 무엇인지 글로 적음 (같은 날 두 번째 요청: 회색 선은 구분이 어려움, 축 설명 없음)."""
-    J = json.loads((OUT / "lr.json").read_text(encoding="utf-8"))
-    R = J["runs"]
-    d1, d2 = J["R2_minus_R0"]["median"], J["R1b_minus_R2"]["median"]
-    S = {"R0": (BLUE, "-", 4.2, "지금 방식 · 100 epoch"),
-         "R2": (TEAL, "-", 3.4, "더 오래 · 200 epoch"),
-         "R1b": (ORANGE, "--", 3.4, "ReduceLROnPlateau\n(고친 설정, 사후)")}
-    f = plt.figure(figsize=(19.2, 8.52), dpi=100)
-    # ① 왼쪽: 학습률을 줄인 방식 — 셋 다 학습률을 바닥(0.00004 이하)까지 줄이고 끝냈다
-    ax = f.add_axes([0.085, 0.15, 0.27, 0.70])
+def loss_curve(arm, col, K=3):
+    """results.csv 의 손실(col)을 3 fold 평균. 세 fold 모두 있는 epoch 까지만 (R1b 는 fold 마다 멈춘 epoch 이 달라 180 까지)."""
+    L = []
+    for k in range(K):
+        with open(RUNS / f"{arm}_f{k}" / "results.csv", encoding="utf-8") as fh:
+            rs = [{kk.strip(): v for kk, v in r.items()} for r in csv.DictReader(fh)]
+        L.append([float(r[col]) for r in rs])
+    n = min(len(x) for x in L)
+    return np.arange(1, n + 1), np.mean([x[:n] for x in L], 0)
+
+
+def fig_lr_loss():
+    """3장(PPT 3번) — 학습률 그래프에 손실 곡선을 더함 (2026-12-07 사용자 요청, 13주차 '학습 사진 vs 학습에 안 쓴 사진' 손실 그림 방식).
+    보여 줄 것: 학습 사진 손실은 오래 할수록 더 내려가지만, 학습에 안 쓴 사진 손실은 중간부터 더 내려가지 않는다.
+    손실 = results.csv 의 점 위치 손실(train/pose_loss · val/pose_loss, 가중치 24 가 곱해진 기록 값 그대로 — 세 방식 모두 24 라 그대로 비교 가능).
+    '학습에 안 쓴 사진' = 학습 fold 사진 중 떼어 둔 15% (fold 당 딸기 약 50개라 출렁임). 3 fold 평균.
+    크기는 PPT 3장 그림 자리(5.94×4.64in) 비율. 색: 파랑 = 200 epoch(채택, 2026-12-07), 청록 = 100 epoch(기존), 주황 점선 = 고친 ReduceLROnPlateau."""
+    S = {"R0": (TEAL, "-", 3.0, "100 epoch (기존)"), "R2": (BLUE, "-", 3.6, "200 epoch (채택)"), "R1b": (ORANGE, "--", 3.0, "고친 ReduceLROnPlateau")}
+    FW, FH = 15.0, 15.0 * 4.64 / 5.94
+    f = plt.figure(figsize=(FW, FH), dpi=100)
+    # ① 학습률
+    ax = f.add_axes([0.1, 0.62, 0.86, 0.31])
+    for arm in ("R0", "R1b", "R2"):
+        c, ls, lw, _ = S[arm]
+        e, lr = lr_col(arm, 0)
+        ax.plot(e, lr, color=c, lw=lw, ls=ls)
+        ax.plot([e[-1]], [lr[-1]], "o", color=c, ms=8)
+    ax.text(102, 4e-5, "100 epoch (기존)", color=TEAL, fontsize=15, fontweight="bold", va="center")
+    ax.text(203, 3e-5, "200 epoch (채택)", color=BLUE, fontsize=15, fontweight="bold", va="center")
+    ax.text(60, 2.5e-3, "고친 ReduceLROnPlateau", color=ORANGE, fontsize=15, fontweight="bold", ha="center", va="bottom")
+    ax.set_yscale("log")
+    ax.set_ylim(1e-6, 5e-3)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _p: f"{v:g}"))
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_xlim(0, 250)
+    ax.set_xlabel("epoch")
+    ax.set_ylabel("학습률 (로그 눈금)", labelpad=10)
+    ax.set_title("① 학습률 (fold 0)", loc="left", fontsize=19, fontweight="bold", color=INK, pad=10)
+    # ② 학습 사진 손실 · ③ 학습에 안 쓴 사진 손실
+    panels = [("② 학습 사진 손실", "train/pose_loss", (0, 0.5), "오래 할수록 더 내려감"),
+              ("③ 학습에 안 쓴 사진 손실", "val/pose_loss", (0, 2.0), "중간부터 더 내려가지 않음")]
+    for j, (title, col, ylim, msg) in enumerate(panels):
+        ax = f.add_axes([0.1 + j * 0.47, 0.09, 0.39, 0.4])
+        for arm in ("R0", "R1b", "R2"):
+            c, ls, lw, _ = S[arm]
+            x, y = loss_curve(arm, col)
+            ax.plot(x, y, color=c, lw=lw * (0.8 if j == 1 else 1), ls=ls)
+            ax.plot([x[-1]], [y[-1]], "o", color=c, ms=8)
+            ax.text(x[-1] + 4, y[-1], f"{y[-1]:.2f}", color=c, fontsize=14, fontweight="bold", va="center")
+        ax.text(0.97, 0.95, msg, transform=ax.transAxes, fontsize=17, fontweight="bold", color=INK, ha="right", va="top")
+        ax.set_xlim(0, 250)
+        ax.set_ylim(*ylim)
+        ax.set_xlabel("epoch (학습 데이터를 몇 바퀴 돌았나)")
+        if j == 0:
+            ax.set_ylabel("점 위치 손실 (낮을수록 잘 맞춤)")
+        ax.set_title(title, loc="left", fontsize=19, fontweight="bold", color=INK, pad=10)
+    save(f, "lr_loss.png")
+
+
+def lr_rate_panel(ax, S):
+    """학습률을 줄인 방식 칸 (fold 0) — lr_compare.png 왼쪽 칸과 lr_rate.png(PPT 2장)가 같이 씀.
+    셋 다 학습률을 바닥(0.00004 이하)까지 줄이고 끝냈다."""
     low = max(float(lr_col(a, 0)[1][-1]) for a in S)                       # 셋의 마지막 학습률 중 가장 큰 값 (R0 0.0000398)
     assert low <= 4e-5, low
     ax.axhspan(1e-6, 4e-5, color=GRID, alpha=0.6, lw=0)
     ax.text(4, 1.3e-6, "학습률 0.00004 이하 (거의 안 바뀜)\n셋 다 여기까지 줄이고 끝냄", fontsize=15, color=MUTE, va="bottom", linespacing=1.4)
-    for arm in ("R2", "R1b", "R0"):
+    for arm in ("R0", "R1b", "R2"):
         c, ls, lw, _ = S[arm]
         e, lr = lr_col(arm, 0)
         ax.plot(e, lr, color=c, lw=lw, ls=ls)
         ax.plot([e[-1]], [lr[-1]], "o", color=c, ms=9)
     ax.text(60, 2.5e-3, "ReduceLROnPlateau (고친 설정)", color=ORANGE, fontsize=14.5, fontweight="bold", ha="center", va="bottom")
-    ax.text(100, 2.6e-5, "100 epoch", color=BLUE, fontsize=15, fontweight="bold", ha="center", va="top")
-    ax.text(182, 2.0e-5, "200 epoch", color=TEAL, fontsize=15, fontweight="bold", ha="left", va="top")
+    ax.text(100, 2.6e-5, "100 epoch", color=S["R0"][0], fontsize=15, fontweight="bold", ha="center", va="top")
+    ax.text(182, 2.0e-5, "200 epoch" + chr(10) + "(채택)", color=S["R2"][0], fontsize=15, fontweight="bold", ha="left", va="top", linespacing=1.3)
     ax.set_yscale("log")
     ax.set_ylim(1e-6, 4e-3)
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _p: f"{v:g}"))
@@ -154,10 +202,38 @@ def fig_lr_all():
     ax.set_xlabel("epoch (학습 데이터를 몇 바퀴 돌았나)")
     ax.set_ylabel("학습률 (한 번에 고치는 폭, 로그 눈금)")
     ax.set_title("① 학습률을 줄인 방식 (fold 0)", loc="left", fontsize=20, fontweight="bold", color=INK, pad=14)
+
+
+LR_S = {"R0": (TEAL, "-", 3.4, "기존 · 100 epoch"),
+        "R2": (BLUE, "-", 4.2, "채택 · 200 epoch"),
+        "R1b": (ORANGE, "--", 3.4, "ReduceLROnPlateau\n(고친 설정, 사후)")}
+
+
+def fig_lr_rate():
+    """PPT 2장 오른쪽 그림 (686×740) — lr_compare.png 왼쪽 칸만 따로. 색은 lr_compare 와 같음 (파랑 = 채택 200 epoch)."""
+    f = plt.figure(figsize=(6.86, 7.40), dpi=100)
+    ax = f.add_axes([0.19, 0.115, 0.76, 0.80])
+    lr_rate_panel(ax, LR_S)
+    save(f, "lr_rate.png")
+
+
+def fig_lr_all():
+    """6장(PPT 8번) — 보여 줄 것 하나: '학습률을 어떻게 줄이든, 충분히 줄이고 끝내면 오차는 같은 곳(0.054~0.057)에 도착한다'.
+    맨 위 제목·부제·범례 줄·각주 없음, 선 이름은 선 끝에 직접 (2026-12-07 사용자 요청). R1(처음 설정)은 lr_plateau.png(PPT 7번)에서 다루므로 뺌.
+    크기는 PPT 그림 자리(11.06×4.91in)에 맞춘 1920×852. 색: 파랑 = 채택한 방식(200 epoch, 2026-12-07 사용자 결정), 청록 = 기존 100 epoch, 주황 = ReduceLROnPlateau.
+    축마다 무엇인지 글로 적음 (같은 날 두 번째 요청: 회색 선은 구분이 어려움, 축 설명 없음)."""
+    J = json.loads((OUT / "lr.json").read_text(encoding="utf-8"))
+    R = J["runs"]
+    d1, d2 = J["R2_minus_R0"]["median"], J["R1b_minus_R2"]["median"]
+    S = LR_S
+    f = plt.figure(figsize=(19.2, 8.52), dpi=100)
+    # ① 왼쪽: 학습률을 줄인 방식 — 셋 다 학습률을 바닥(0.00004 이하)까지 줄이고 끝냈다
+    ax = f.add_axes([0.085, 0.15, 0.27, 0.70])
+    lr_rate_panel(ax, S)
     # ② 오른쪽: 결과 — 셋 다 같은 곳에 도착
     ax = f.add_axes([0.47, 0.15, 0.345, 0.70])
     ends = {}
-    for arm in ("R2", "R1b", "R0"):
+    for arm in ("R0", "R1b", "R2"):
         c, ls, lw, _ = S[arm]
         cv = err_curve(arm)
         ran = [fo["epochs_ran"] for fo in R[arm]["folds"]]
@@ -167,10 +243,10 @@ def fig_lr_all():
         ends[arm] = (xe, ye)
     lo_, hi_ = min(y for _, y in ends.values()), max(y for _, y in ends.values())
     ax.axhspan(lo_ - 0.002, hi_ + 0.002, xmin=0.36, xmax=0.95, color="#d6cbb0", alpha=0.7, lw=0)
-    ax.text(50, 0.235, f"셋 다 {lo_:.3f}~{hi_:.3f} 에 도착 → 차이 없음", fontsize=22, fontweight="bold", color=INK, ha="left", va="top")
+    ax.text(50, 0.235, f"셋 다 {lo_:.3f}~{hi_:.3f} · 200 epoch 가 가장 낮음", fontsize=22, fontweight="bold", color=INK, ha="left", va="top")
     ax.text(50, 0.205, f"200 vs 100 epoch  {d1['diff']:+.3f}  (95% {d1['ci'][0]:+.3f} ~ {d1['ci'][1]:+.3f})\n"
             f"고친 ReduceLROnPlateau vs 200 epoch  {d2['diff']:+.3f}  (95% {d2['ci'][0]:+.3f} ~ {d2['ci'][1]:+.3f})\n"
-            "95% 구간이 모두 0 을 걸침 = 우연의 범위", fontsize=15, color=MUTE, ha="left", va="top", linespacing=1.55)
+            "95% 구간이 모두 0 을 걸침 = 차이는 우연의 범위", fontsize=15, color=MUTE, ha="left", va="top", linespacing=1.55)
     ax.set_xlim(0, 225)
     ax.set_xticks(range(0, 201, 50))
     ax.set_ylim(0, 0.25)
@@ -179,8 +255,8 @@ def fig_lr_all():
     ax.set_title("② 절단점 오차 (낮을수록 좋음)", loc="left", fontsize=20, fontweight="bold", color=INK, pad=14)
     # 선 이름 + 마지막 값
     xe, ye = ends["R0"]
-    ax.annotate(f"{S['R0'][3]}  {ye:.3f}", (xe, ye), (xe - 2, 0.022), color=BLUE, fontsize=17, fontweight="bold", va="center", ha="center",
-                arrowprops=dict(arrowstyle="-", color=BLUE, lw=1.2))
+    ax.annotate(f"{S['R0'][3]}  {ye:.3f}", (xe, ye), (xe - 2, 0.022), color=S["R0"][0], fontsize=17, fontweight="bold", va="center", ha="center",
+                arrowprops=dict(arrowstyle="-", color=S["R0"][0], lw=1.2))
     for arm, yf in (("R1b", 0.50), ("R2", 0.20)):
         c, _, _, lab = S[arm]
         ax.annotate(f"{lab}  {ends[arm][1]:.3f}", ends[arm], (0.83, yf), textcoords="figure fraction", color=c, fontsize=17, fontweight="bold",
@@ -567,5 +643,5 @@ def fig_fail():
 
 
 if __name__ == "__main__":
-    {"lr": fig_lr, "lr_all": fig_lr_all, "tile": fig_tile, "vis": fig_vis, "a1": fig_a1,
+    {"lr": fig_lr, "lr_all": fig_lr_all, "lr_rate": fig_lr_rate, "lr_loss": fig_lr_loss, "tile": fig_tile, "vis": fig_vis, "a1": fig_a1,
      "flow": fig_flow, "tile_schematic": fig_tile_photo, "fail": fig_fail, "crop_vs_tile": fig_crop_vs_tile}[sys.argv[1]]()
