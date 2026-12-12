@@ -1,0 +1,33 @@
+{
+ "source": "놀라운 스마트 딸기 재배 과정. 한국의 현대식 딸기 농장 기술.mp4",
+ "segments": [
+  "3:46~3:51",
+  "3:55~4:00"
+ ],
+ "frames": 303,
+ "fps": 29.97002997002997,
+ "gif_frames": 101,
+ "gif_fps": 10,
+ "model_ms_median": 314.2883999971673,
+ "vis_min": 0.6,
+ "k0_thr": 0.92,
+ "conf_min": 0.37,
+ "detections_by_decision": {
+  "unsure": 210,
+  "hold": 373,
+  "unripe": 628,
+  "unknown": 77,
+  "cut": 146,
+  "later": 50,
+  "partial": 1
+ },
+ "tracks": 65,
+ "tracks_with_cut": 4,
+ "tracks_with_later": 9,
+ "ignore_box": "0,0,170,190",
+ "ignored_logo_detections": 370,
+ "mp4_size": [
+  1280,
+  720
+ ]
+}

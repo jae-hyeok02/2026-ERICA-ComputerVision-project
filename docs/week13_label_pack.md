@@ -36,5 +36,6 @@ python eval/w13_label_pack.py score   # → results/week13/d_amodal/real.json
 - **사람끼리 IoU:** 두 사람이 그린 10장에서 잰다. 방법 간 차이가 이 값의 흔들림보다 작으면 "차이 없음"으로 본다.
 
 이 시험이 못 하는 것:
+
 - 40개는 적다. 방법 간 차이가 작으면 판정할 수 없다.
 - 사람의 짐작도 정답이 아니다.

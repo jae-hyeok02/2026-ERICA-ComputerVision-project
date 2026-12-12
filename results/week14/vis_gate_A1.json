@@ -1,0 +1,196 @@
+{
+ "n": 500,
+ "t95": 0.3721390604972832,
+ "vis_quantiles": {
+  "5": 0.4819816029509774,
+  "10": 0.6300552606895622,
+  "25": 0.8756023788331027,
+  "50": 0.9922314392708572,
+  "75": 0.9940727840116583,
+  "90": 0.9952291304032606
+ },
+ "frac_below": {
+  "0.5": 0.056,
+  "0.6": 0.09,
+  "0.7": 0.13
+ },
+ "taus": [
+  {
+   "tau": 0.0,
+   "n": 500,
+   "attempts": 179,
+   "attempt_rate": 0.358,
+   "success": 147,
+   "success_rate": 0.8212290502793296,
+   "overall": 0.294
+  },
+  {
+   "tau": 0.3,
+   "n": 500,
+   "attempts": 178,
+   "attempt_rate": 0.356,
+   "success": 147,
+   "success_rate": 0.8258426966292135,
+   "overall": 0.294
+  },
+  {
+   "tau": 0.4,
+   "n": 500,
+   "attempts": 178,
+   "attempt_rate": 0.356,
+   "success": 147,
+   "success_rate": 0.8258426966292135,
+   "overall": 0.294
+  },
+  {
+   "tau": 0.5,
+   "n": 500,
+   "attempts": 178,
+   "attempt_rate": 0.356,
+   "success": 147,
+   "success_rate": 0.8258426966292135,
+   "overall": 0.294
+  },
+  {
+   "tau": 0.6,
+   "n": 500,
+   "attempts": 178,
+   "attempt_rate": 0.356,
+   "success": 147,
+   "success_rate": 0.8258426966292135,
+   "overall": 0.294
+  },
+  {
+   "tau": 0.7,
+   "n": 500,
+   "attempts": 175,
+   "attempt_rate": 0.35,
+   "success": 146,
+   "success_rate": 0.8342857142857143,
+   "overall": 0.292
+  },
+  {
+   "tau": 0.8,
+   "n": 500,
+   "attempts": 170,
+   "attempt_rate": 0.34,
+   "success": 143,
+   "success_rate": 0.8411764705882353,
+   "overall": 0.286
+  },
+  {
+   "tau": 0.9,
+   "n": 500,
+   "attempts": 162,
+   "attempt_rate": 0.324,
+   "success": 139,
+   "success_rate": 0.8580246913580247,
+   "overall": 0.278
+  }
+ ],
+ "bins": [
+  {
+   "lo": 0.0,
+   "hi": 0.5,
+   "n": 28,
+   "stem_visible": 0.10714285714285714,
+   "pck20_visible": 0.0,
+   "median_err_visible": 0.40639576355472096,
+   "c_attempts": 1,
+   "c_success_rate": 0.0
+  },
+  {
+   "lo": 0.5,
+   "hi": 0.6,
+   "n": 17,
+   "stem_visible": 0.11764705882352941,
+   "pck20_visible": 0.0,
+   "median_err_visible": 0.58679338849205,
+   "c_attempts": 0,
+   "c_success_rate": NaN
+  },
+  {
+   "lo": 0.6,
+   "hi": 0.7,
+   "n": 20,
+   "stem_visible": 0.35,
+   "pck20_visible": 0.2857142857142857,
+   "median_err_visible": 0.23846591326134234,
+   "c_attempts": 3,
+   "c_success_rate": 0.3333333333333333
+  },
+  {
+   "lo": 0.7,
+   "hi": 0.8,
+   "n": 35,
+   "stem_visible": 0.17142857142857143,
+   "pck20_visible": 1.0,
+   "median_err_visible": 0.09673838258810374,
+   "c_attempts": 5,
+   "c_success_rate": 0.6
+  },
+  {
+   "lo": 0.8,
+   "hi": 0.9,
+   "n": 36,
+   "stem_visible": 0.2777777777777778,
+   "pck20_visible": 0.8,
+   "median_err_visible": 0.10315122748394437,
+   "c_attempts": 8,
+   "c_success_rate": 0.5
+  },
+  {
+   "lo": 0.9,
+   "hi": 1.0,
+   "n": 364,
+   "stem_visible": 0.5302197802197802,
+   "pck20_visible": 0.8341968911917098,
+   "median_err_visible": 0.09068281903973588,
+   "c_attempts": 162,
+   "c_success_rate": 0.8580246913580247
+  }
+ ],
+ "verdict": {
+  "tau0.6_minus_none": {
+   "success_rate": {
+    "diff": 0.004613646349883926,
+    "ci": [
+     0.0,
+     0.01519018941300894
+    ],
+    "verdict": "차이 없음"
+   },
+   "attempt_rate": {
+    "diff": -0.0020000000000000018,
+    "ci": [
+     -0.0062893081761006275,
+     0.0
+    ]
+   }
+  },
+  "tau0.5_minus_none": {
+   "success_rate": {
+    "diff": 0.004613646349883926,
+    "ci": [
+     0.0,
+     0.01519018941300894
+    ],
+    "verdict": "차이 없음"
+   },
+   "attempt_rate": {
+    "diff": -0.0020000000000000018,
+    "ci": [
+     -0.0062893081761006275,
+     0.0
+    ]
+   }
+  }
+ },
+ "priority": {
+  "first_n": 157,
+  "first_success": 0.8343949044585988,
+  "rest_n": 21,
+  "rest_success": 0.7619047619047619
+ },
+ "model": "A1"
+}
