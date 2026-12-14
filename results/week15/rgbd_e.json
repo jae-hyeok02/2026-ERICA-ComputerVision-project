@@ -1,0 +1,298 @@
+{
+ "n_scenes": 495,
+ "groups": {
+  "all": {
+   "n": 539,
+   "decisions": {
+    "harvest": 462,
+    "missed": 3,
+    "hold_stem_hidden": 56,
+    "wait": 6,
+    "later": 5,
+    "hold_ripeness_dark_brown": 2,
+    "ignore": 4,
+    "hold_ripeness_too_small": 1
+   },
+   "n_harvest": 462,
+   "n_harvest_pp_visible": 440,
+   "n_success": 414,
+   "success_of_harvest": 0.8961038961038961,
+   "success_of_berries": 0.7680890538033395,
+   "cm_plane": {
+    "mean": 0.2830155038695507,
+    "median": 0.23821796057745814,
+    "le1": 0.9840909090909091,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 440
+   },
+   "norm": {
+    "mean": 0.08669731642857535,
+    "median": 0.07339577044938944,
+    "pck10": 0.6795454545454546,
+    "n": 440
+   },
+   "cm_3d": {
+    "mean": 0.3345106922895444,
+    "median": 0.24166870222039105,
+    "le1": 0.966183574879227,
+    "le2": 0.9903381642512077,
+    "le3": 0.9951690821256038,
+    "n": 207
+   },
+   "depth_m_median": 0.20100000500679016,
+   "ci": {
+    "success_of_harvest": [
+     0.8675451376786336,
+     0.9235672266570245
+    ],
+    "success_of_berries": [
+     0.7323394681780324,
+     0.8038490099009901
+    ],
+    "cm_plane_mean": [
+     0.2638214899807306,
+     0.30278924477260744
+    ]
+   }
+  },
+  "no_occlusion": {
+   "n": 411,
+   "decisions": {
+    "harvest": 384,
+    "hold_stem_hidden": 21,
+    "wait": 5,
+    "later": 1
+   },
+   "n_harvest": 384,
+   "n_harvest_pp_visible": 384,
+   "n_success": 360,
+   "success_of_harvest": 0.9375,
+   "success_of_berries": 0.8759124087591241,
+   "cm_plane": {
+    "mean": 0.2874590263293915,
+    "median": 0.23907993454486132,
+    "le1": 0.9817708333333334,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 384
+   },
+   "norm": {
+    "mean": 0.08701690960043958,
+    "median": 0.07386378440917463,
+    "pck10": 0.6822916666666666,
+    "n": 384
+   },
+   "cm_3d": {
+    "mean": 0.33697355237914656,
+    "median": 0.22837553565473534,
+    "le1": 0.9613259668508287,
+    "le2": 0.988950276243094,
+    "le3": 0.994475138121547,
+    "n": 181
+   },
+   "depth_m_median": 0.20000000298023224,
+   "ci": {
+    "success_of_harvest": [
+     0.9123618556701031,
+     0.9603226817042606
+    ],
+    "success_of_berries": [
+     0.8444906951023058,
+     0.906801007556675
+    ],
+    "cm_plane_mean": [
+     0.26584547020257787,
+     0.3090234386892643
+    ]
+   }
+  },
+  "any_occluded": {
+   "n": 128,
+   "decisions": {
+    "missed": 3,
+    "harvest": 78,
+    "hold_stem_hidden": 35,
+    "later": 4,
+    "hold_ripeness_dark_brown": 2,
+    "ignore": 4,
+    "wait": 1,
+    "hold_ripeness_too_small": 1
+   },
+   "n_harvest": 78,
+   "n_harvest_pp_visible": 56,
+   "n_success": 54,
+   "success_of_harvest": 0.6923076923076923,
+   "success_of_berries": 0.421875,
+   "cm_plane": {
+    "mean": 0.25254563557349946,
+    "median": 0.22370833903551102,
+    "le1": 1.0,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 56
+   },
+   "norm": {
+    "mean": 0.08450582039293489,
+    "median": 0.07114118146798672,
+    "pck10": 0.6607142857142857,
+    "n": 56
+   },
+   "cm_3d": {
+    "mean": 0.31736539705039135,
+    "median": 0.29239952170939576,
+    "le1": 1.0,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 26
+   },
+   "depth_m_median": 0.2044999971985817,
+   "ci": {
+    "success_of_harvest": [
+     0.5901639344262295,
+     0.7917025862068964
+    ],
+    "success_of_berries": [
+     0.33911371237458193,
+     0.5084745762711864
+    ],
+    "cm_plane_mean": [
+     0.21433354410062846,
+     0.2909825325192427
+    ]
+   }
+  },
+  "body_occluded": {
+   "n": 86,
+   "decisions": {
+    "missed": 3,
+    "harvest": 61,
+    "hold_stem_hidden": 14,
+    "later": 3,
+    "hold_ripeness_dark_brown": 2,
+    "ignore": 3
+   },
+   "n_harvest": 61,
+   "n_harvest_pp_visible": 56,
+   "n_success": 54,
+   "success_of_harvest": 0.8852459016393442,
+   "success_of_berries": 0.627906976744186,
+   "cm_plane": {
+    "mean": 0.25254563557349946,
+    "median": 0.22370833903551102,
+    "le1": 1.0,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 56
+   },
+   "norm": {
+    "mean": 0.08450582039293489,
+    "median": 0.07114118146798672,
+    "pck10": 0.6607142857142857,
+    "n": 56
+   },
+   "cm_3d": {
+    "mean": 0.31736539705039135,
+    "median": 0.29239952170939576,
+    "le1": 1.0,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 26
+   },
+   "depth_m_median": 0.2044999971985817,
+   "ci": {
+    "success_of_harvest": [
+     0.803030303030303,
+     0.9583545918367347
+    ],
+    "success_of_berries": [
+     0.5333333333333333,
+     0.7228915662650602
+    ],
+    "cm_plane_mean": [
+     0.21433354410062846,
+     0.2909825325192427
+    ]
+   }
+  },
+  "stem_occluded": {
+   "n": 62,
+   "decisions": {
+    "missed": 3,
+    "hold_stem_hidden": 28,
+    "harvest": 22,
+    "ignore": 4,
+    "wait": 1,
+    "hold_ripeness_too_small": 1,
+    "hold_ripeness_dark_brown": 1,
+    "later": 2
+   },
+   "n_harvest": 22,
+   "n_harvest_pp_visible": 0,
+   "n_success": 0,
+   "success_of_harvest": 0.0,
+   "success_of_berries": 0.0,
+   "ci": {
+    "success_of_harvest": [
+     0.0,
+     0.0
+    ],
+    "success_of_berries": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "body_occluded_stem_visible": {
+   "n": 66,
+   "decisions": {
+    "harvest": 56,
+    "hold_stem_hidden": 7,
+    "later": 2,
+    "hold_ripeness_dark_brown": 1
+   },
+   "n_harvest": 56,
+   "n_harvest_pp_visible": 56,
+   "n_success": 54,
+   "success_of_harvest": 0.9642857142857143,
+   "success_of_berries": 0.8181818181818182,
+   "cm_plane": {
+    "mean": 0.25254563557349946,
+    "median": 0.22370833903551102,
+    "le1": 1.0,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 56
+   },
+   "norm": {
+    "mean": 0.08450582039293489,
+    "median": 0.07114118146798672,
+    "pck10": 0.6607142857142857,
+    "n": 56
+   },
+   "cm_3d": {
+    "mean": 0.31736539705039135,
+    "median": 0.29239952170939576,
+    "le1": 1.0,
+    "le2": 1.0,
+    "le3": 1.0,
+    "n": 26
+   },
+   "depth_m_median": 0.2044999971985817,
+   "ci": {
+    "success_of_harvest": [
+     0.9073966408268734,
+     1.0
+    ],
+    "success_of_berries": [
+     0.7222222222222222,
+     0.9077272727272725
+    ],
+    "cm_plane_mean": [
+     0.21433354410062846,
+     0.2909825325192427
+    ]
+   }
+  }
+ }
+}

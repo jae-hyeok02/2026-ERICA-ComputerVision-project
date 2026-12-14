@@ -1,0 +1,347 @@
+{
+ "t95": 0.8047760009765623,
+ "n": 500,
+ "n_good": 190,
+ "best_range": [
+  0.64,
+  0.67
+ ],
+ "best_mid": 0.655,
+ "best": {
+  "tau": 0.655,
+  "attempts": 189,
+  "success": 163,
+  "fail": 26,
+  "precision": 0.8624338624338624,
+  "recall": 0.8578947368421053,
+  "f1": 0.8601583113456464
+ },
+ "at60": {
+  "tau": 0.6,
+  "attempts": 190,
+  "success": 163,
+  "fail": 27,
+  "precision": 0.8578947368421053,
+  "recall": 0.8578947368421053,
+  "f1": 0.8578947368421053
+ },
+ "none": {
+  "tau": 0.0,
+  "attempts": 192,
+  "success": 163,
+  "fail": 29,
+  "precision": 0.8489583333333334,
+  "recall": 0.8578947368421053,
+  "f1": 0.8534031413612566
+ },
+ "curve": [
+  {
+   "tau": 0.0,
+   "attempts": 192,
+   "success": 163,
+   "fail": 29,
+   "precision": 0.8489583333333334,
+   "recall": 0.8578947368421053,
+   "f1": 0.8534031413612566
+  },
+  {
+   "tau": 0.3,
+   "attempts": 191,
+   "success": 163,
+   "fail": 28,
+   "precision": 0.8534031413612565,
+   "recall": 0.8578947368421053,
+   "f1": 0.8556430446194225
+  },
+  {
+   "tau": 0.4,
+   "attempts": 191,
+   "success": 163,
+   "fail": 28,
+   "precision": 0.8534031413612565,
+   "recall": 0.8578947368421053,
+   "f1": 0.8556430446194225
+  },
+  {
+   "tau": 0.5,
+   "attempts": 190,
+   "success": 163,
+   "fail": 27,
+   "precision": 0.8578947368421053,
+   "recall": 0.8578947368421053,
+   "f1": 0.8578947368421053
+  },
+  {
+   "tau": 0.55,
+   "attempts": 190,
+   "success": 163,
+   "fail": 27,
+   "precision": 0.8578947368421053,
+   "recall": 0.8578947368421053,
+   "f1": 0.8578947368421053
+  },
+  {
+   "tau": 0.6,
+   "attempts": 190,
+   "success": 163,
+   "fail": 27,
+   "precision": 0.8578947368421053,
+   "recall": 0.8578947368421053,
+   "f1": 0.8578947368421053
+  },
+  {
+   "tau": 0.65,
+   "attempts": 189,
+   "success": 163,
+   "fail": 26,
+   "precision": 0.8624338624338624,
+   "recall": 0.8578947368421053,
+   "f1": 0.8601583113456464
+  },
+  {
+   "tau": 0.7,
+   "attempts": 187,
+   "success": 161,
+   "fail": 26,
+   "precision": 0.8609625668449198,
+   "recall": 0.8473684210526315,
+   "f1": 0.8541114058355437
+  },
+  {
+   "tau": 0.75,
+   "attempts": 183,
+   "success": 157,
+   "fail": 26,
+   "precision": 0.8579234972677595,
+   "recall": 0.8263157894736842,
+   "f1": 0.8418230563002681
+  },
+  {
+   "tau": 0.8,
+   "attempts": 182,
+   "success": 156,
+   "fail": 26,
+   "precision": 0.8571428571428571,
+   "recall": 0.8210526315789474,
+   "f1": 0.8387096774193549
+  },
+  {
+   "tau": 0.85,
+   "attempts": 179,
+   "success": 154,
+   "fail": 25,
+   "precision": 0.8603351955307262,
+   "recall": 0.8105263157894737,
+   "f1": 0.8346883468834688
+  },
+  {
+   "tau": 0.9,
+   "attempts": 174,
+   "success": 150,
+   "fail": 24,
+   "precision": 0.8620689655172413,
+   "recall": 0.7894736842105263,
+   "f1": 0.8241758241758242
+  },
+  {
+   "tau": 0.95,
+   "attempts": 170,
+   "success": 146,
+   "fail": 24,
+   "precision": 0.8588235294117647,
+   "recall": 0.7684210526315789,
+   "f1": 0.8111111111111111
+  }
+ ],
+ "cv_folds": [
+  {
+   "fold": 0,
+   "tau_chosen": 0.66,
+   "chosen": {
+    "tau": 0.66,
+    "attempts": 57,
+    "success": 49,
+    "fail": 8,
+    "precision": 0.8596491228070176,
+    "recall": 0.765625,
+    "f1": 0.8099173553719009
+   },
+   "fixed60": {
+    "tau": 0.6,
+    "attempts": 57,
+    "success": 49,
+    "fail": 8,
+    "precision": 0.8596491228070176,
+    "recall": 0.765625,
+    "f1": 0.8099173553719009
+   },
+   "none": {
+    "tau": 0.0,
+    "attempts": 58,
+    "success": 49,
+    "fail": 9,
+    "precision": 0.8448275862068966,
+    "recall": 0.765625,
+    "f1": 0.8032786885245901
+   }
+  },
+  {
+   "fold": 1,
+   "tau_chosen": 0.585,
+   "chosen": {
+    "tau": 0.585,
+    "attempts": 68,
+    "success": 55,
+    "fail": 13,
+    "precision": 0.8088235294117647,
+    "recall": 0.9166666666666666,
+    "f1": 0.859375
+   },
+   "fixed60": {
+    "tau": 0.6,
+    "attempts": 68,
+    "success": 55,
+    "fail": 13,
+    "precision": 0.8088235294117647,
+    "recall": 0.9166666666666666,
+    "f1": 0.859375
+   },
+   "none": {
+    "tau": 0.0,
+    "attempts": 69,
+    "success": 55,
+    "fail": 14,
+    "precision": 0.7971014492753623,
+    "recall": 0.9166666666666666,
+    "f1": 0.8527131782945736
+   }
+  },
+  {
+   "fold": 2,
+   "tau_chosen": 0.655,
+   "chosen": {
+    "tau": 0.655,
+    "attempts": 65,
+    "success": 59,
+    "fail": 6,
+    "precision": 0.9076923076923077,
+    "recall": 0.8939393939393939,
+    "f1": 0.900763358778626
+   },
+   "fixed60": {
+    "tau": 0.6,
+    "attempts": 65,
+    "success": 59,
+    "fail": 6,
+    "precision": 0.9076923076923077,
+    "recall": 0.8939393939393939,
+    "f1": 0.900763358778626
+   },
+   "none": {
+    "tau": 0.0,
+    "attempts": 65,
+    "success": 59,
+    "fail": 6,
+    "precision": 0.9076923076923077,
+    "recall": 0.8939393939393939,
+    "f1": 0.900763358778626
+   }
+  }
+ ],
+ "cv_sum": {
+  "chosen": {
+   "attempts": 190,
+   "success": 163,
+   "success_rate": 0.8578947368421053
+  },
+  "fixed60": {
+   "attempts": 190,
+   "success": 163,
+   "success_rate": 0.8578947368421053
+  },
+  "none": {
+   "attempts": 192,
+   "success": 163,
+   "success_rate": 0.8489583333333334
+  }
+ },
+ "boot_tau": {
+  "p2_5": 0.335,
+  "median": 0.655,
+  "p97_5": 0.675
+ },
+ "lowest_passed": [
+  {
+   "vis": 0.185,
+   "stem": 0,
+   "err": 3.321,
+   "success": false
+  },
+  {
+   "vis": 0.491,
+   "stem": 1,
+   "err": 0.259,
+   "success": false
+  },
+  {
+   "vis": 0.631,
+   "stem": 2,
+   "err": 0.45,
+   "success": false
+  },
+  {
+   "vis": 0.68,
+   "stem": 2,
+   "err": 0.101,
+   "success": true
+  },
+  {
+   "vis": 0.685,
+   "stem": 2,
+   "err": 0.075,
+   "success": true
+  },
+  {
+   "vis": 0.7,
+   "stem": 2,
+   "err": 0.133,
+   "success": true
+  },
+  {
+   "vis": 0.711,
+   "stem": 2,
+   "err": 0.116,
+   "success": true
+  },
+  {
+   "vis": 0.711,
+   "stem": 2,
+   "err": 0.052,
+   "success": true
+  },
+  {
+   "vis": 0.745,
+   "stem": 2,
+   "err": 0.034,
+   "success": true
+  },
+  {
+   "vis": 0.755,
+   "stem": 2,
+   "err": 0.029,
+   "success": true
+  },
+  {
+   "vis": 0.813,
+   "stem": 2,
+   "err": 0.029,
+   "success": true
+  },
+  {
+   "vis": 0.815,
+   "stem": 0,
+   "err": 4.146,
+   "success": false
+  }
+ ]
+}

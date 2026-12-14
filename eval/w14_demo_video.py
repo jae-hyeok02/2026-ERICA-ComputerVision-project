@@ -6,7 +6,7 @@
 - 13주차 eval/w13_cut_demo_video.py 와 같은 방식에 14주차 판단을 더했다:
   - 숙도: ByteTrack ID마다 지금까지의 익은 색 비율 중앙값 (modules/view_fusion.py, 5장 미만 '확인 중')
   - 절단점: 최근 9장의 K0 신뢰도·딸기 박스 안 상대좌표 중앙값 (미래 프레임은 쓰지 않음 → 실시간과 같은 조건)
-  - **가시율(14주차)**: 최근 9장의 U-Net 가시율 중앙값 < 60% → '나중에' (modules/e_harvest.py 와 같은 기준·같은 U-Net)
+  - **가시율(14주차)**: 최근 9장의 U-Net 가시율 중앙값 < E.VIS_MIN(지금 65%) → '나중에' (modules/e_harvest.py 와 같은 기준·같은 U-Net)
   - **수확 순서(14주차)**: 한 화면에서 수확할 딸기를 가시율 높은 순으로 1, 2, … 번
 - 구간이 여럿이면 이어 붙인다. 구간마다 추적·합치기를 새로 시작한다.
 - 정답이 없는 영상이라 점수를 내지 않는다. 결정 개수만 저장한다.
@@ -29,6 +29,7 @@ from modules import b_ripeness as B  # noqa: E402
 from modules import gate as G  # noqa: E402
 from modules import view_fusion as V  # noqa: E402
 from modules import e_harvest as E  # noqa: E402
+from modules.stem_recheck import StemRecheck  # noqa: E402
 
 WIN = 9                       # 절단점·신뢰도·가시율을 합칠 최근 프레임 수 (보기용 — 판정 기준값 아님)
 COL = {"cut": (215, 38, 61), "hold": (240, 150, 20), "wait": (46, 125, 50), "later": (142, 84, 196), "unsure": (120, 120, 120)}   # RGB
@@ -51,12 +52,12 @@ def in_ignore(box, ign):
     return ign[0] <= cx <= ign[2] and ign[1] <= cy <= ign[3]
 
 
-def run_segment(cap, fps, t0s, t1s, seg, cp, unet, AN, conf_min, k0_thr, emit, stats, label, source_name, ign=None, out_size=None):
+def run_segment(cap, fps, t0s, t1s, seg, cp, unet, AN, conf_min, k0_thr, emit, stats, label, source_name, ign=None, out_size=None, recheck=False):
     fusion = V.TrackFusion()
-    hist = defaultdict(lambda: deque(maxlen=WIN))
+    sr = StemRecheck(k0_thr, win=WIN, k_min=WIN)       # baseline = 원래 규칙(최근 9장 중앙값), recheck = 다시 보기 (modules/stem_recheck.py)
     vhist = defaultdict(lambda: deque(maxlen=WIN))
     W, H = int(cap.get(3)), int(cap.get(4))
-    sc = W / 1920
+    sc = max(W, H) / 1920                     # 세로 영상(쇼츠)도 글씨 크기가 같도록 긴 변 기준 (가로 영상은 W / 1920 과 같음)
     f_lab, f_bar, f_small = font(int(30 * sc)), font(int(32 * sc)), font(int(24 * sc), False)
     cap.set(cv2.CAP_PROP_POS_MSEC, t0s * 1000)
     first = True
@@ -90,12 +91,11 @@ def run_segment(cap, fps, t0s, t1s, seg, cp, unet, AN, conf_min, k0_thr, emit, s
                         p = E.crop_pose_predict(cp, img, box)
                         bw, bh = box[2] - box[0], box[3] - box[1]
                         rel = None if p["k0"] is None else ((p["k0"][0] - box[0]) / bw, (p["k0"][1] - box[1]) / bh)
-                        hist[tid].append((p["k0_conf"], rel))
-                        kc = float(np.median([h[0] for h in hist[tid]]))
-                        rels = [h[1] for h in hist[tid] if h[1] is not None and h[0] >= k0_thr]
-                        if kc >= k0_thr and rels:
-                            rx, ry = np.median(np.array(rels), 0)
-                            k0 = (box[0] + rx * bw, box[1] + ry * bh)
+                        sr.add(tid, p["k0_conf"], rel)
+                        kc = float(np.median([h[0] for h in sr.recent[tid]]))
+                        pt = sr.decide(tid, "recheck" if recheck else "baseline")
+                        if pt is not None:
+                            k0 = (box[0] + pt[0] * bw, box[1] + pt[1] * bh)
                     if st["uncertain"]:
                         dec, key = ("hold", "unknown") if st["stage"] == "unknown" and st["n_seen"] >= V.MIN_FRAMES else ("unsure", "unsure")
                     elif st["stage"] == "ripe":
@@ -161,6 +161,8 @@ def main():
     ap.add_argument("--title", default="놀라운 스마트 딸기 재배 과정")
     ap.add_argument("--ignore-box", help="이 영역(원본 픽셀 x1,y1,x2,y2) 안에 중심이 있는 검출은 뺀다 — 영상 워터마크용")
     ap.add_argument("--width", type=int, default=1280, help="mp4 가로 크기 (파일 크기를 줄이려고 원본보다 작게)")
+    ap.add_argument("--recheck", action="store_true", help="줄기 다시 보기: 같은 딸기에서 줄기를 0.3초(9장) 이상 확인했으면 지금 가려져도 수확 유지")
+    ap.add_argument("--gif-width", type=int, default=GIF_W, help="GIF 가로 크기 (세로 쇼츠는 540 정도)")
     a = ap.parse_args()
     ign = None if not a.ignore_box else tuple(float(v) for v in a.ignore_box.split(","))
     sys.stdout.reconfigure(encoding="utf-8")
@@ -178,28 +180,30 @@ def main():
     vw = cv2.VideoWriter(str(out.with_suffix(".mp4")), cv2.VideoWriter_fourcc(*"avc1"), fps, osz or (W, H))
     assert vw.isOpened(), "H.264 VideoWriter 를 열 수 없다"
     gif, n = [], [0]
-    gh = int(round(H * GIF_W / W))
+    gw = a.gif_width
+    gh = int(round(H * gw / W))
     step = max(1, int(round(fps / GIF_FPS)))
 
     def emit(frame_rgb):
         vw.write(cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2BGR))
         if n[0] % step == 0:
-            gif.append(Image.fromarray(cv2.resize(frame_rgb, (GIF_W, gh), interpolation=cv2.INTER_AREA)))
+            gif.append(Image.fromarray(cv2.resize(frame_rgb, (gw, gh), interpolation=cv2.INTER_AREA)))
         n[0] += 1
     stats = dict(by_key=Counter(), tracks=defaultdict(Counter), ms=[], ignored_logo=0)
     segs = [tuple(float(x) for x in s.split("-")) for s in a.segments]
     for k, (s0, s1) in enumerate(segs):
         seg = YOLO(str(E.A_WEIGHTS))                       # 구간마다 추적을 새로 시작
-        run_segment(cap, fps, s0, s1, seg, cp, unet, AN, conf_min, k0_thr, emit, stats, f"장면 {k + 1}/{len(segs)}", a.title, ign, osz)
+        run_segment(cap, fps, s0, s1, seg, cp, unet, AN, conf_min, k0_thr, emit, stats, f"장면 {k + 1}/{len(segs)}", a.title, ign, osz, a.recheck)
         print(f"segment {k + 1} done, frames so far {n[0]}", flush=True)
     vw.release()
     pal = [g.convert("P", palette=Image.ADAPTIVE, colors=256) for g in gif]
     pal[0].save(out.with_suffix(".gif"), save_all=True, append_images=pal[1:], duration=int(1000 / GIF_FPS), loop=0, optimize=True)
-    small = [g.resize((960, int(round(gh * 960 / GIF_W))), Image.LANCZOS).convert("P", palette=Image.ADAPTIVE, colors=256) for g in gif]
-    small[0].save(out.parent / (out.name + "_960.gif"), save_all=True, append_images=small[1:], duration=int(1000 / GIF_FPS), loop=0, optimize=True)
+    if gw > 960:                                       # 960 판은 GIF 가 그보다 클 때만
+        small = [g.resize((960, int(round(gh * 960 / gw))), Image.LANCZOS).convert("P", palette=Image.ADAPTIVE, colors=256) for g in gif]
+        small[0].save(out.parent / (out.name + "_960.gif"), save_all=True, append_images=small[1:], duration=int(1000 / GIF_FPS), loop=0, optimize=True)
     tr = stats["tracks"]
     s = dict(source=Path(a.source).name, segments=[f"{mmss(x)}~{mmss(y)}" for x, y in segs], frames=n[0], fps=fps, gif_frames=len(gif), gif_fps=GIF_FPS,
-             model_ms_median=float(np.median(stats["ms"])), vis_min=E.VIS_MIN, k0_thr=k0_thr, conf_min=conf_min,
+             model_ms_median=float(np.median(stats["ms"])), vis_min=E.VIS_MIN, k0_thr=k0_thr, recheck=a.recheck, conf_min=conf_min,
              detections_by_decision=dict(stats["by_key"]), tracks=len(tr), tracks_with_cut=sum(c["cut"] > 0 for c in tr.values()),
              tracks_with_later=sum(c["later"] > 0 for c in tr.values()), ignore_box=a.ignore_box, ignored_logo_detections=stats["ignored_logo"],
              mp4_size=list(osz or (W, H)))
